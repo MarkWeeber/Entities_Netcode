@@ -22,13 +22,13 @@ partial struct ClientISystem : ISystem
                      <RefRO<ReceiveRpcCommandRequest>, RefRO<RpcMessage>>()
                      .WithEntityAccess())
         {
-            Debug.Log(command.ValueRO.Message);
+            Debug.Log("CLIENT " + command.ValueRO.Message);
             ecb.DestroyEntity(entity);
         }
 
         if (Input.GetKeyDown(KeyCode.Space))
         {
-            SendMessageRpc("Hi!", state.EntityManager);
+            SendMessageRpc("Hi!", ref ecb);
         }
         
         ecb.Playback(state.EntityManager);
@@ -41,10 +41,11 @@ partial struct ClientISystem : ISystem
         
     }
 
-    private void SendMessageRpc(string message, EntityManager entityManager)
+    private void SendMessageRpc(string message, ref EntityCommandBuffer entityCommandBuffer)
     {
-        var entity = entityManager.CreateEntity(typeof(SendRpcCommandRequest), typeof(RpcMessage));
-        entityManager.SetComponentData(entity, new RpcMessage
+        var entity = entityCommandBuffer.CreateEntity();
+        entityCommandBuffer.AddComponent(entity, new SendRpcCommandRequest());
+        entityCommandBuffer.AddComponent(entity, new RpcMessage
         {
             Message = (FixedString64Bytes)message
         });

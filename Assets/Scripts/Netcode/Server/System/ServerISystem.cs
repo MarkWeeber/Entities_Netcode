@@ -18,14 +18,14 @@ partial struct ServerISystem : ISystem
     {
         var ecb = new EntityCommandBuffer(Allocator.Temp);
 
-        // tracking each clinet being connected
+        // tracking each clinet being connected and sending rpc to all connected clients
         foreach (var (id, entity) in SystemAPI.Query<RefRO<NetworkId>>()
                 .WithNone<InitializedComponent>()
                 .WithEntityAccess())
         {
             Debug.Log("SERVER Client connected with id = " + id.ValueRO.Value);
             ecb.AddComponent(entity, new InitializedComponent());
-            SendMessageRpc("CLIENT a new client connected with id = " + id.ValueRO.Value, state.EntityManager); // sending message to all clients about newly connected ones
+            SendMessageRpc("A new client connected with id = " + id.ValueRO.Value, ref ecb); // sending message to all clients about newly connected ones
         }
 
         // testing receive RPC by server
@@ -37,8 +37,13 @@ partial struct ServerISystem : ISystem
             Debug.Log("SERVER Message from client " + command.ValueRO.Message + "\nIndex: " + request.ValueRO.SourceConnection.Index + " Version " + request.ValueRO.SourceConnection.Version);
             ecb.DestroyEntity(entity);
         }
-        
-        
+
+        // testing sending RPC by server to all entities
+        if (Input.GetKeyDown(KeyCode.K))
+        {
+            SendMessageRpc("Message from server", ref ecb);
+        }
+
         ecb.Playback(state.EntityManager);
         ecb.Dispose();
     }
@@ -49,16 +54,17 @@ partial struct ServerISystem : ISystem
 
     }
 
-    private void SendMessageRpc(string message, EntityManager entityManager, Entity target = default)
+    private void SendMessageRpc(string message, ref EntityCommandBuffer entityCommandBuffer, Entity target = default)
     {
-        var entity = entityManager.CreateEntity(typeof(SendRpcCommandRequest), typeof(RpcMessage));
-        entityManager.SetComponentData(entity, new RpcMessage
+        var entity = entityCommandBuffer.CreateEntity();
+        entityCommandBuffer.AddComponent(entity, new SendRpcCommandRequest());
+        entityCommandBuffer.AddComponent(entity, new RpcMessage
         {
             Message = (FixedString64Bytes) message
         });
         if (target != Entity.Null)
         {
-            entityManager.SetComponentData(entity, new SendRpcCommandRequest
+            entityCommandBuffer.SetComponent(entity, new SendRpcCommandRequest
             {
                 TargetConnection = target
             });
