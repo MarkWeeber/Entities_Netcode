@@ -4,8 +4,8 @@ using UnityEngine;
 
 class PrefabAuthoringComponent : MonoBehaviour
 {
-    [SerializeField] private GameObject prefab;
-    public GameObject Prefab { get => prefab; }
+    public GameObject prefab;
+    
 }
 
 class PrefabAuthoringComponentBaker : Baker<PrefabAuthoringComponent>
@@ -15,7 +15,7 @@ class PrefabAuthoringComponentBaker : Baker<PrefabAuthoringComponent>
         var entity = GetEntity(TransformUsageFlags.None);
         AddComponent(entity, new PlayerPrefabEntityComponent
         {
-            Value = GetEntity(authoring.Prefab, TransformUsageFlags.Dynamic)
+            Value = GetEntity(authoring.prefab, TransformUsageFlags.Dynamic)
         });
     }
 }

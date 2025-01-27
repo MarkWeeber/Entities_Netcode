@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 3210686607972413354}
   - component: {fileID: 2126061009467743754}
   - component: {fileID: 1244863171405248520}
+  - component: {fileID: 6041431854770149068}
   m_Layer: 0
   m_Name: PlayerSimple
   m_TagString: Untagged
@@ -137,3 +138,15 @@ MonoBehaviour:
   UsePreSerialization: 0
   RollbackPredictedSpawnedGhostState: 0
   RollbackPredictionOnStructuralChanges: 1
+--- !u!114 &6041431854770149068
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5662926142248834329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6752b8f963281a498793e3ee0082a32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
