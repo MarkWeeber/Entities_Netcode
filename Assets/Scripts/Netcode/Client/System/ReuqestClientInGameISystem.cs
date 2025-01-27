@@ -5,12 +5,13 @@ using Unity.Collections;
 using UnityEngine;
 
 [WorldSystemFilter(WorldSystemFilterFlags.ClientSimulation)]
-partial struct SetClientInGameISystem : ISystem
+partial struct ReuqestClientInGameISystem : ISystem
 {
     [BurstCompile]
     public void OnCreate(ref SystemState state)
     {
-        
+        state.RequireForUpdate<PlayerPrefabEntityComponent>();
+        state.RequireForUpdate<NetworkId>();
     }
 
     //[BurstCompile]
