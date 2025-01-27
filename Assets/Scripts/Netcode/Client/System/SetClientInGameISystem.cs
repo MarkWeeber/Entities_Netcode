@@ -21,7 +21,7 @@ partial struct SetClientInGameISystem : ISystem
             SystemAPI.Query<RefRO<NetworkId>>().WithNone<NetworkStreamInGame>().WithEntityAccess())
         {
             ecb.AddComponent(entitiy, new NetworkStreamInGame());
-            ecb.AddComponent(entitiy, new GoInGameRequestRpc());
+            SendGoInGameRpc(ecb);
             Debug.Log("Setting this client as in-game");
         }
         ecb.Playback(state.EntityManager);
@@ -38,6 +38,6 @@ partial struct SetClientInGameISystem : ISystem
     {
         var entity = ecb.CreateEntity();
         ecb.AddComponent(entity, new SendRpcCommandRequest());
-
+        ecb.AddComponent(entity, new GoInGameRequestRpc());
     }
 }

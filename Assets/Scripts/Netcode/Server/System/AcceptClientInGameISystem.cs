@@ -23,7 +23,7 @@ partial struct AcceptClientInGameISystem : ISystem
             .WithAll<GoInGameRequestRpc>()
             .WithEntityAccess())
         {
-            ecb.AddComponent<NetworkStreamDriver>(receiveRpcCommandRequest.ValueRO.SourceConnection);
+            ecb.AddComponent<NetworkStreamInGame>(receiveRpcCommandRequest.ValueRO.SourceConnection);
             ecb.DestroyEntity(entity);
             Debug.Log("Client is In game");
         }
