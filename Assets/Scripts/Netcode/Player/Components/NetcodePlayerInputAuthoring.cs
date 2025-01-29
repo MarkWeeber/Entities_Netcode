@@ -10,7 +10,7 @@ class NetcodePlayerInputAuthoringBaker : Baker<NetcodePlayerInputAuthoring>
 {
     public override void Bake(NetcodePlayerInputAuthoring authoring)
     {
-        var entity = GetEntity(TransformUsageFlags.Dynamic);
+        var entity = GetEntity(TransformUsageFlags.None);
         AddComponent(entity, new NetcodePlayerInputComponent());
     }
 }

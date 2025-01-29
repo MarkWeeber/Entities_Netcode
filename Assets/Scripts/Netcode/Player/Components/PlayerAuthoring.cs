@@ -12,5 +12,6 @@ class PlayerAuthoringBaker : Baker<PlayerAuthoring>
     {
         var entity = GetEntity(TransformUsageFlags.Dynamic);
         AddComponent(entity, new PlayerTagComponent());
+        AddComponent(entity, new PlayerBodyColorComponent());
     }
 }

@@ -4,7 +4,7 @@ using Unity.Mathematics;
 using Unity.NetCode;
 using Unity.Transforms;
 
-[UpdateInGroup(typeof(PredictedSimulationSystemGroup))]
+[UpdateInGroup(typeof(PredictedSimulationSystemGroup))] // this group exists both on server and clients
 partial struct NetcodePlaterMovementISystem : ISystem
 {
     [BurstCompile]
@@ -17,7 +17,7 @@ partial struct NetcodePlaterMovementISystem : ISystem
     public void OnUpdate(ref SystemState state)
     {
         foreach (var (netcodePlayerInput, localTransform) in SystemAPI.Query<
-            RefRO<NetcodePlayerInputComponent>, RefRW<LocalTransform>>().WithAll<Simulate>())
+            RefRO<NetcodePlayerInputComponent>, RefRW<LocalTransform>>().WithAll<Simulate, PlayerTagComponent>())
         {
             float3 moveVector = new float3(netcodePlayerInput.ValueRO.Move.x, 0f, netcodePlayerInput.ValueRO.Move.y);
             localTransform.ValueRW.Position += moveVector * 10f * SystemAPI.Time.DeltaTime;
