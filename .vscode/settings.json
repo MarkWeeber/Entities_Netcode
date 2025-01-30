@@ -56,5 +56,6 @@
         "temp/": true,
         "Temp/": true
     },
-    "dotnet.defaultSolution": "Entities Netcode.sln"
+    "dotnet.defaultSolution": "Entities Netcode.sln",
+    "dotnet.preferCSharpExtension": true
 }
