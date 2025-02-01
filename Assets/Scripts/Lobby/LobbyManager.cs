@@ -5,13 +5,15 @@ using Unity.Services.Lobbies;
 using Unity.Services.Lobbies.Models;
 using System.Threading.Tasks;
 
-public class LobbyManager : MonoBehaviour
+public class LobbyManager : SingletonBehaviour<LobbyManager>
 {
     [SerializeField] private string playerName = "Player123"; // Hardcoded player name
     private Lobby joinedLobby;
 
     async void Start()
     {
+        var player = new Player();
+
         // Initialize Unity Services
         await InitializeUnityServices();
 
@@ -28,7 +30,6 @@ public class LobbyManager : MonoBehaviour
     private async Task InitializeUnityServices()
     {
         await UnityServices.InitializeAsync();
-        Debug.Log("Unity Services Initialized");
     }
 
     private async Task SignInAnonymously()
@@ -36,7 +37,6 @@ public class LobbyManager : MonoBehaviour
         try
         {
             await AuthenticationService.Instance.SignInAnonymouslyAsync();
-            Debug.Log("Signed in anonymously with Player ID: " + AuthenticationService.Instance.PlayerId);
         }
         catch (System.Exception ex)
         {
@@ -44,7 +44,7 @@ public class LobbyManager : MonoBehaviour
         }
     }
 
-    private async Task CreateOrJoinLobby()
+    private async Task CreateLobby()
     {
         try
         {
