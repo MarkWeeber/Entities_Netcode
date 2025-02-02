@@ -37,9 +37,6 @@ public class PlayerAuthentication : SingletonBehaviour<PlayerAuthentication>
             UpdatePlayerData();
             if (playerInputText != null)
             {
-                Debug.Log("CHECK " + _playerName);
-                //playerInputText.SetText($"{_playerName.ToString()}");
-                //playerInputText.text = $"{_playerName}";
                 playerInputText.text = _playerName;
             }
         }
@@ -56,12 +53,14 @@ public class PlayerAuthentication : SingletonBehaviour<PlayerAuthentication>
         _player.Data.AddOrUpdate(PLAYER_NAME_KEY, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Public, _playerName));
     }
 
-    public void SetPlayerName(TMP_Text textMeshPro)
+    public void SetPlayerName(TMP_InputField textMeshProInputField)
     {
-        var text = textMeshPro.text;
-        if (string.IsNullOrEmpty(text))
+        var text = textMeshProInputField.text;
+        Debug.Log(text);
+        if (string.IsNullOrEmpty(text) || text.Length < 1)
         {
-            // LOG MESSAGE ABOUT EMPTY INPUT FIELD
+            LogUI.Instance.SendLogInformation("PLEASE GIVE PLAYER NAME", LogUI.MessageType.NOTE);
+            Debug.Log("CHECK");
         }
         else
         {
@@ -83,7 +82,16 @@ public class PlayerAuthentication : SingletonBehaviour<PlayerAuthentication>
     {
         if (UnityServices.State == ServicesInitializationState.Uninitialized)
         {
-            await UnityServices.InitializeAsync();
+            try
+            {
+                await UnityServices.InitializeAsync();
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("Failed to sign in anonymously: " + e.Message);
+                LogUI.Instance.SendLogInformation("UGS SERVICES INIT FAILED", LogUI.MessageType.ERROR);
+            }
+            LogUI.Instance.SendLogInformation("UGS SERVICES INIT SUCCESS", LogUI.MessageType.SUCCESS);
         }
     }
 
@@ -92,6 +100,7 @@ public class PlayerAuthentication : SingletonBehaviour<PlayerAuthentication>
         if (AuthenticationService.Instance.IsSignedIn)
         {
             Debug.LogWarning("Already signed-in");
+            LogUI.Instance.SendLogInformation("ALREADY SIGNED-IN", LogUI.MessageType.WARNING);
             return;
         }
         try
@@ -101,6 +110,8 @@ public class PlayerAuthentication : SingletonBehaviour<PlayerAuthentication>
         catch (System.Exception ex)
         {
             Debug.LogError("Failed to sign in anonymously: " + ex.Message);
+            LogUI.Instance.SendLogInformation("FAILED TO SING-IN", LogUI.MessageType.ERROR);
         }
+        LogUI.Instance.SendLogInformation("SIGN-IN SUCCESS", LogUI.MessageType.SUCCESS);
     }
 }
