@@ -5,74 +5,41 @@ using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Lobbies.Models;
 using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.UIElements;
 
-public class PlayerAuthentication : SingletonBehaviour<PlayerAuthentication>
+public class PlayerAuth : Singleton<PlayerAuth>
 {
     public const string PLAYER_NAME_KEY = "PlayerName";
     [SerializeField] private TMP_InputField playerInputText;
     private Player _player;
-    public Player Player { get => _player; }
-    private string _playerName;
-
-    protected override void Awake()
+    public Player Player
     {
-        base.Awake();
-        _player = new Player();
-        _player.Data = new Dictionary<string, PlayerDataObject>();
-
-    }
-
-    private void Start()
-    {
-        RetreivePlayerPrefs();
-    }
-
-    private void RetreivePlayerPrefs()
-    {
-        if (PlayerPrefs.HasKey(PLAYER_NAME_KEY))
+        get
         {
-            _playerName = PlayerPrefs.GetString(PLAYER_NAME_KEY);
-            UpdatePlayerData();
-            if (playerInputText != null)
+            if (_player == null)
             {
-                playerInputText.text = _playerName;
+                _player = new Player();
+                _player.Data = new Dictionary<string, PlayerDataObject>();
+                return _player;
+            }
+            else
+            {
+                return _player;
             }
         }
+        private set => _player = value;
     }
 
-    private void SavePlayerPrefs()
+    public void UpdatePlayerData(string playerName)
     {
-        PlayerPrefs.SetString(PLAYER_NAME_KEY, _playerName);
-        PlayerPrefs.Save();
-    }
-
-    private void UpdatePlayerData()
-    {
-        _player.Data.AddOrUpdate(PLAYER_NAME_KEY, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Public, _playerName));
-    }
-
-    public void SetPlayerName(TMP_InputField textMeshProInputField)
-    {
-        var text = textMeshProInputField.text;
-        Debug.Log(text);
-        if (string.IsNullOrEmpty(text) || text.Length < 1)
+        if (_player == null)
         {
-            LogUI.Instance.SendLogInformation("PLEASE GIVE PLAYER NAME", LogUI.MessageType.NOTE);
-            Debug.Log("CHECK");
+            _player = new Player();
+            _player.Data = new Dictionary<string, PlayerDataObject>();
         }
-        else
-        {
-            _playerName = text;
-            UpdatePlayerData();
-            SavePlayerPrefs();
-            Authenticate();
-        }
-
+        _player.Data.AddOrUpdate(PLAYER_NAME_KEY, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Public, playerName));
     }
 
-    private async void Authenticate()
+    public async void Authenticate()
     {
         await Initialize();
         await SignInAnonymously();
