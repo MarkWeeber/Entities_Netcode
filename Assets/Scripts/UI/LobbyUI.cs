@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using TMPro;
 using Unity.Services.Lobbies.Models;
 using UnityEngine;
@@ -32,7 +33,7 @@ public class LobbyUI : MonoBehaviour
         }
     }
 
-    public void EnterPlayer()
+    public async void EnterPlayer(ButtonOnclickUI button = null)
     {
         var text = playerInputText.text;
         if (string.IsNullOrEmpty(text) || text.Length < 1)
@@ -43,20 +44,31 @@ public class LobbyUI : MonoBehaviour
         {
             playerAuth.UpdatePlayerData(text);
             SavePlayerNamePrefs(text);
-            playerAuth.Authenticate();
+            if (await playerAuth.Authenticate())
+            {
+                button?.ApproveAction();
+            }
         }
     }
 
-    public void CreateLobby()
+    public void RetreiveLobbyList()
     {
-        var text = lobbyNameInputText.text;
-        if (string.IsNullOrEmpty(text) || text.Length < 1)
+
+    }
+
+    public async void CreateLobby(ButtonOnclickUI button = null)
+    {
+        var lobbyName = lobbyNameInputText.text;
+        if (string.IsNullOrEmpty(lobbyName) || lobbyName.Length < 1)
         {
             LogUI.Instance.SendLogInformation("PLEASE GIVE LOBBY NAME", LogUI.MessageType.NOTE);
         }
         else
         {
-            // create lobby with given name
+            if (await lobbyManager.CreateLobby(lobbyName))
+            {
+                button?.ApproveAction();
+            }
         }
     }
 
@@ -66,7 +78,7 @@ public class LobbyUI : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-        private void SaveLobbyNamePrefs(string lobbyName)
+    private void SaveLobbyNamePrefs(string lobbyName)
     {
         PlayerPrefs.SetString(LOBBY_NAME_KEY, lobbyName);
         PlayerPrefs.Save();

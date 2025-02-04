@@ -8,6 +8,7 @@ using System.Collections.Generic;
 
 public class LobbyManager : Singleton<LobbyManager>
 {
+    private bool creatingLobby;
     private Lobby _joinedLobby;
     public Lobby JoinedLobby { get => _joinedLobby; }
     private List<Lobby> _listedLobbies;
@@ -31,6 +32,53 @@ public class LobbyManager : Singleton<LobbyManager>
             Debug.LogError("Failed to list lobbies: " + ex.Message);
         }
     }
+
+    public async Task<bool> CreateLobby(string lobbyName) // it also automatically joins the client
+    {
+        if (creatingLobby)
+        {
+            return false;
+        }
+        creatingLobby = true;
+        try
+        {
+            var lobbyOptions = new CreateLobbyOptions
+            {
+                Data = new Dictionary<string, DataObject>
+                {
+                    {"LobbyName", new DataObject(DataObject.VisibilityOptions.Public, lobbyName)}
+                },
+                Player = PlayerAuth.Instance.Player,    
+            };
+            _joinedLobby = await LobbyService.Instance.CreateLobbyAsync(lobbyName, 4, lobbyOptions);
+            Debug.Log("Lobby created");
+            LogUI.Instance.SendLogInformation("LOBBY CREATED", LogUI.MessageType.SUCCESS);
+            creatingLobby = false;
+            return true;
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("Create Lobby error: " + e.Message);
+            LogUI.Instance.SendLogInformation("LOBBY CREATE ERROR", LogUI.MessageType.ERROR);
+            creatingLobby = false;
+            return false;
+        }
+        
+    }
+
+    public async Task DisconnectFromLobby(string lobbyId, string playerId)
+    {
+        try
+        {
+            await LobbyService.Instance.RemovePlayerAsync(lobbyId, playerId);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("Disconnect From Lobby error: " + e.Message);
+            LogUI.Instance.SendLogInformation("DISCONNECT FROM LOBBY ERROR", LogUI.MessageType.ERROR);
+        }
+    }
+
 
     // private async Task CreateLobby()
     // {

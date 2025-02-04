@@ -9,7 +9,7 @@ using UnityEngine;
 public class PlayerAuth : Singleton<PlayerAuth>
 {
     public const string PLAYER_NAME_KEY = "PlayerName";
-    [SerializeField] private TMP_InputField playerInputText;
+    private bool authenticating;    
     private Player _player;
     public Player Player
     {
@@ -39,46 +39,58 @@ public class PlayerAuth : Singleton<PlayerAuth>
         _player.Data.AddOrUpdate(PLAYER_NAME_KEY, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Public, playerName));
     }
 
-    public async void Authenticate()
+    public async Task<bool> Authenticate()
     {
-        await Initialize();
-        await SignInAnonymously();
+        if (authenticating)
+        {
+            return false;
+        }
+        authenticating = true;
+        bool initResult = await Initialize();
+        bool signInResult = await SignInAnonymously();
+        authenticating = false;
+        return initResult && signInResult;
     }
 
-    private async Task Initialize()
+    private async Task<bool> Initialize()
     {
         if (UnityServices.State == ServicesInitializationState.Uninitialized)
         {
             try
             {
                 await UnityServices.InitializeAsync();
+                LogUI.Instance.SendLogInformation("UGS SERVICES INIT SUCCESS", LogUI.MessageType.SUCCESS);
+                return true;
             }
             catch (System.Exception e)
             {
                 Debug.LogError("Failed to sign in anonymously: " + e.Message);
                 LogUI.Instance.SendLogInformation("UGS SERVICES INIT FAILED", LogUI.MessageType.ERROR);
+                return false;
             }
-            LogUI.Instance.SendLogInformation("UGS SERVICES INIT SUCCESS", LogUI.MessageType.SUCCESS);
         }
+        return false;
     }
 
-    private async Task SignInAnonymously()
+    private async Task<bool> SignInAnonymously()
     {
         if (AuthenticationService.Instance.IsSignedIn)
         {
             Debug.LogWarning("Already signed-in");
             LogUI.Instance.SendLogInformation("ALREADY SIGNED-IN", LogUI.MessageType.WARNING);
-            return;
+            return false;
         }
         try
         {
             await AuthenticationService.Instance.SignInAnonymouslyAsync();
+            LogUI.Instance.SendLogInformation("SIGN-IN SUCCESS", LogUI.MessageType.SUCCESS);
+            return true;
         }
         catch (System.Exception ex)
         {
             Debug.LogError("Failed to sign in anonymously: " + ex.Message);
             LogUI.Instance.SendLogInformation("FAILED TO SING-IN", LogUI.MessageType.ERROR);
         }
-        LogUI.Instance.SendLogInformation("SIGN-IN SUCCESS", LogUI.MessageType.SUCCESS);
+        return false;
     }
 }
