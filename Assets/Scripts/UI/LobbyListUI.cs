@@ -43,6 +43,7 @@ public class LobbyListUI : MonoBehaviour
 
     private void ClearLobbyListContainer()
     {
+        selectedLobbyId = "";
         if (lobbyListContentContainer != null)
         {
             var childrenTransform =
@@ -69,7 +70,7 @@ public class LobbyListUI : MonoBehaviour
                 var lobbyItemUI = instantiatedItem.GetComponent<LobbyItemUI>();
                 lobbyItemUI.SetLobbyItemDetails(lobby.Id, lobby.Name, playerCount.ToString() + " / " + maxPlayerCount.ToString());
                 lobbyItemUI.OnPointerClickedEvent += LobbyItemSelected;
-                lobbyItemUI.SubsribeForSelectionOfOtherItems(OnLobbyItemSelected);
+                OnLobbyItemSelected += lobbyItemUI.OnLobbySelected;
             }
         }
     }
@@ -95,6 +96,14 @@ public class LobbyListUI : MonoBehaviour
             {
                 lobbyNameInputText.text = lobbyName;
             }
+        }
+    }
+
+    private void OnDestroy()
+    {
+        foreach (LobbyItemUISelectDelegate subscriber in OnLobbyItemSelected.GetInvocationList())
+        {
+            OnLobbyItemSelected -= subscriber;
         }
     }
 

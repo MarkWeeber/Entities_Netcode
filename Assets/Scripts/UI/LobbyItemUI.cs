@@ -1,11 +1,10 @@
-using System;
-using JetBrains.Annotations;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public delegate void LobbyItemUISelectDelegate(LobbyItemUI item);
-public class LobbyItemUI : MonoBehaviour
+public class LobbyItemUI : MonoBehaviour, IPointerClickHandler
 {
     [SerializeField] private Image backgroundImage;
     [SerializeField] private Color unselectedColor = new Color(1f, 1f, 1f, 0.392f);
@@ -25,72 +24,32 @@ public class LobbyItemUI : MonoBehaviour
         lobbyPlayerNumber.text = playerNumber;
     }
 
-    public void SubsribeForSelectionOfOtherItems(LobbyItemUISelectDelegate action)
-    {
-        action += CheckItemSelection;
-    }
-
-    public void OnPointerClicked()
+    public void OnPointerClick(PointerEventData eventData)
     {
         OnPointerClickedEvent?.Invoke(this);
-        if (backgroundImage != null)
+    }
+
+    public void OnLobbySelected(LobbyItemUI item)
+    {
+        if (backgroundImage == null)
+        {
+            return;
+        }
+        if (item == this)
         {
             backgroundImage.color = selectedColor;
         }
-    }
-
-    private void CheckItemSelection(LobbyItemUI item)
-    {
-        if (item != this)
+        else
         {
             backgroundImage.color = unselectedColor;
         }
-        else
-        {
-            Debug.Log("Same selected");
-        }
     }
 
-    // public void OnClickedFromUI()
-    // {
-    //     Debug.Log("Click");
-    //     if (_pointerIsOver)
-    //     {
-    //         OnPointerClickedEvent?.Invoke(this);
-    //         if (backgroundImage != null)
-    //         {
-    //             backgroundImage.color = selectedColor;
-    //         }
-    //     }
-    //     else
-    //     {
-    //         if (backgroundImage != null)
-    //         {
-    //             backgroundImage.color = unselectedColor;
-    //         }
-    //     }
-
-    // }
-
-    // public void OnPointerOver()
-    // {
-    //     _pointerIsOver = true;
-    //     Debug.Log("Enter");
-    // }
-
-    // public void OnPointerRemoved()
-    // {
-    //     _pointerIsOver = false;
-    //     Debug.Log("Exit");
-    // }
-
-    // public void Test1()
-    // {
-    //     Debug.Log("Test1");
-    // }
-
-    // public void Test2()
-    // {
-    //     Debug.Log("Test2");
-    // }
+    private void OnDestroy()
+    {
+        foreach (LobbyItemUISelectDelegate subscriber in OnPointerClickedEvent.GetInvocationList())
+        {
+            OnPointerClickedEvent -= subscriber;
+        }
+    }
 }
