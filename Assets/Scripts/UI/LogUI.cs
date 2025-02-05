@@ -18,7 +18,7 @@ public class LogUI : SingletonBehaviour<LogUI>
     [Header("Settings")]
     [SerializeField] private bool showConsoleMessages = false;
     [SerializeField] private float fadeOutTime = 3f;
-    [SerializeField] private Color noteColor = Color.grey;
+    [SerializeField] private Color noteColor = new Color(0.85f, 0.85f, 0.85f);
     [SerializeField] private Color warningColor = new Color(1f, 0.75f, 0f);
     [SerializeField] private Color errorColor = Color.red;
     [SerializeField] private Color successColor = Color.green;

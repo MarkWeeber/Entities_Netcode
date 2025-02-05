@@ -1,6 +1,4 @@
 using UnityEngine;
-using Unity.Services.Authentication;
-using Unity.Services.Core;
 using Unity.Services.Lobbies;
 using Unity.Services.Lobbies.Models;
 using System.Threading.Tasks;
@@ -8,28 +6,60 @@ using System.Collections.Generic;
 
 public class LobbyManager : Singleton<LobbyManager>
 {
-    private bool creatingLobby;
+    public const string LOBBY_NAME_KEY = "LobyName";
+    private bool creatingLobby, gettingLobbies;
     private Lobby _joinedLobby;
     public Lobby JoinedLobby { get => _joinedLobby; }
     private List<Lobby> _listedLobbies;
     public List<Lobby> ListedLobbies { get => _listedLobbies; }
-    
 
-    public async Task ListLobbies()
+
+    public async Task<bool> GetLobbiesList()
     {
+        if (gettingLobbies)
+        {
+            return false;
+        }
+        gettingLobbies = true;
         try
         {
-            var queryResponse = await LobbyService.Instance.QueryLobbiesAsync();
+            var options = new QueryLobbiesOptions();
+            options.Count = 10;
+            options.Filters = new List<QueryFilter>()
+            {
+                new QueryFilter(
+                    field: QueryFilter.FieldOptions.AvailableSlots,
+                    op: QueryFilter.OpOptions.GT,
+                    value: "0"
+                )
+            };
+            options.Order = new List<QueryOrder>()
+            {
+                new QueryOrder(
+                    asc: false,
+                    field: QueryOrder.FieldOptions.Created)
+            };
+            var queryResponse = await LobbyService.Instance.QueryLobbiesAsync(options);
+            if (_listedLobbies == null)
+            {
+                _listedLobbies = new List<Lobby>();    
+            }
             _listedLobbies.Clear();
             foreach (var lobby in queryResponse.Results)
             {
                 _listedLobbies.Add(lobby);
             }
+            LogUI.Instance.SendLogInformation("LOBBIES FOUND: " + _listedLobbies.Count, LogUI.MessageType.NOTE);
+            Debug.Log("Query lobbies success, lobbies found: " + _listedLobbies.Count);
+            gettingLobbies = false;
+            return true;
         }
         catch (System.Exception ex)
         {
-            LogUI.Instance.SendLogInformation("FAILED TO LIST LOBBIES",LogUI.MessageType.ERROR);
+            LogUI.Instance.SendLogInformation("FAILED TO LIST LOBBIES", LogUI.MessageType.ERROR);
             Debug.LogError("Failed to list lobbies: " + ex.Message);
+            gettingLobbies = false;
+            return false;
         }
     }
 
@@ -48,7 +78,7 @@ public class LobbyManager : Singleton<LobbyManager>
                 {
                     {"LobbyName", new DataObject(DataObject.VisibilityOptions.Public, lobbyName)}
                 },
-                Player = PlayerAuth.Instance.Player,    
+                Player = PlayerAuth.Instance.Player
             };
             _joinedLobby = await LobbyService.Instance.CreateLobbyAsync(lobbyName, 4, lobbyOptions);
             Debug.Log("Lobby created");
@@ -63,7 +93,7 @@ public class LobbyManager : Singleton<LobbyManager>
             creatingLobby = false;
             return false;
         }
-        
+
     }
 
     public async Task DisconnectFromLobby(string lobbyId, string playerId)
@@ -78,7 +108,6 @@ public class LobbyManager : Singleton<LobbyManager>
             LogUI.Instance.SendLogInformation("DISCONNECT FROM LOBBY ERROR", LogUI.MessageType.ERROR);
         }
     }
-
 
     // private async Task CreateLobby()
     // {

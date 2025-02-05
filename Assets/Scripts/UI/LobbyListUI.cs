@@ -1,0 +1,101 @@
+using System.Linq;
+using TMPro;
+using UnityEngine;
+public class LobbyListUI : MonoBehaviour
+{
+    [SerializeField] private TMP_InputField lobbyNameInputText;
+    [SerializeField] private GameObject lobbyItemUIPrefab;
+    [SerializeField] private Transform lobbyListContentContainer;
+    private LobbyManager lobbyManager;
+    private string selectedLobbyId;
+    public LobbyItemUISelectDelegate OnLobbyItemSelected;
+
+    private void Start()
+    {
+        lobbyManager = LobbyManager.Instance;
+        RetreivePrefsOnLobbyName();
+    }
+
+    public async void RetreiveLobbyList()
+    {
+        if (await lobbyManager.GetLobbiesList())
+        {
+            UpdateLobbiesList();
+        }
+    }
+
+    public async void CreateLobbyButton(ButtonOnclickUI button = null)
+    {
+        var lobbyName = lobbyNameInputText.text;
+        if (string.IsNullOrEmpty(lobbyName) || lobbyName.Length < 1)
+        {
+            LogUI.Instance.SendLogInformation("PLEASE GIVE LOBBY NAME", LogUI.MessageType.NOTE);
+        }
+        else
+        {
+            SaveLobbyNamePrefs(lobbyName);
+            if (await lobbyManager.CreateLobby(lobbyName))
+            {
+                button?.ApproveAction();
+            }
+        }
+    }
+
+    private void ClearLobbyListContainer()
+    {
+        if (lobbyListContentContainer != null)
+        {
+            var childrenTransform =
+                lobbyListContentContainer.GetComponentsInChildren<Transform>(includeInactive: true)
+                .Where(t => t != lobbyListContentContainer);
+            foreach (var childTransform in childrenTransform)
+            {
+                Destroy(childTransform.gameObject);
+            }
+        }
+    }
+
+    private void UpdateLobbiesList()
+    {
+        ClearLobbyListContainer();
+        // if any lobby exists then fill in the container
+        if (lobbyManager.ListedLobbies.Count > 0 && lobbyItemUIPrefab != null && lobbyListContentContainer != null)
+        {
+            foreach (var lobby in lobbyManager.ListedLobbies)
+            {
+                var playerCount = lobby.Players.Count;
+                var maxPlayerCount = lobby.MaxPlayers;
+                var instantiatedItem = GameObject.Instantiate(lobbyItemUIPrefab, lobbyListContentContainer);
+                var lobbyItemUI = instantiatedItem.GetComponent<LobbyItemUI>();
+                lobbyItemUI.SetLobbyItemDetails(lobby.Id, lobby.Name, playerCount.ToString() + " / " + maxPlayerCount.ToString());
+                lobbyItemUI.OnPointerClickedEvent += LobbyItemSelected;
+                lobbyItemUI.SubsribeForSelectionOfOtherItems(OnLobbyItemSelected);
+            }
+        }
+    }
+
+    private void LobbyItemSelected(LobbyItemUI lobbyItemUI)
+    {
+        selectedLobbyId = lobbyItemUI.LobbyId;
+        OnLobbyItemSelected?.Invoke(lobbyItemUI);
+    }
+
+    private void SaveLobbyNamePrefs(string lobbyName)
+    {
+        PlayerPrefs.SetString(LobbyManager.LOBBY_NAME_KEY, lobbyName);
+        PlayerPrefs.Save();
+    }
+
+    private void RetreivePrefsOnLobbyName()
+    {
+        if (PlayerPrefs.HasKey(LobbyManager.LOBBY_NAME_KEY))
+        {
+            var lobbyName = PlayerPrefs.GetString(LobbyManager.LOBBY_NAME_KEY);
+            if (lobbyNameInputText != null)
+            {
+                lobbyNameInputText.text = lobbyName;
+            }
+        }
+    }
+
+}

@@ -8,8 +8,8 @@ using UnityEngine;
 
 public class PlayerAuth : Singleton<PlayerAuth>
 {
-    public const string PLAYER_NAME_KEY = "PlayerName";
-    private bool authenticating;    
+    public const string PLAYER_NAME_KEY = "PlayerName";    
+    private bool authenticating;
     private Player _player;
     public Player Player
     {
@@ -29,13 +29,9 @@ public class PlayerAuth : Singleton<PlayerAuth>
         private set => _player = value;
     }
 
-    public void UpdatePlayerData(string playerName)
+    public void UpdatePlayerNameData(string playerName)
     {
-        if (_player == null)
-        {
-            _player = new Player();
-            _player.Data = new Dictionary<string, PlayerDataObject>();
-        }
+        CheckDataInitialized();
         _player.Data.AddOrUpdate(PLAYER_NAME_KEY, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Public, playerName));
     }
 
@@ -50,6 +46,15 @@ public class PlayerAuth : Singleton<PlayerAuth>
         bool signInResult = await SignInAnonymously();
         authenticating = false;
         return initResult && signInResult;
+    }
+
+    private void CheckDataInitialized()
+    {
+        if (_player == null)
+        {
+            _player = new Player();
+            _player.Data = new Dictionary<string, PlayerDataObject>();
+        }
     }
 
     private async Task<bool> Initialize()

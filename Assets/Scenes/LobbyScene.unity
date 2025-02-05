@@ -1407,8 +1407,9 @@ GameObject:
   m_Component:
   - component: {fileID: 638121888}
   - component: {fileID: 638121890}
+  - component: {fileID: 638121891}
   m_Layer: 5
-  m_Name: LobbyListPanel
+  m_Name: LobbyListUI
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1462,6 +1463,21 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &638121891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 638121887}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07376bf18a34ec447a333c6f9a645b4b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  lobbyNameInputText: {fileID: 1587407977}
+  lobbyItemUIPrefab: {fileID: 5898085995843765616, guid: d2f93076d8099d74d962e7c01c822a9b, type: 3}
+  lobbyListContentContainer: {fileID: 649521019}
 --- !u!1 &649521017
 GameObject:
   m_ObjectHideFlags: 0
@@ -1744,9 +1760,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 991203692}
-        m_TargetAssemblyTypeName: LobbyUI, Assembly-CSharp
-        m_MethodName: CreateLobby
+      - m_Target: {fileID: 638121891}
+        m_TargetAssemblyTypeName: LobbyListUI, Assembly-CSharp
+        m_MethodName: CreateLobbyButton
         m_Mode: 2
         m_Arguments:
           m_ObjectArgument: {fileID: 790751532}
@@ -2146,9 +2162,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 991203691}
-  - component: {fileID: 991203692}
   m_Layer: 0
-  m_Name: LobbyMenuUI
+  m_Name: MainMenuUI
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2170,22 +2185,6 @@ Transform:
   - {fileID: 906683376}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &991203692
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 991203690}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 07376bf18a34ec447a333c6f9a645b4b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerInputText: {fileID: 2076108365}
-  lobbyNameInputText: {fileID: 1587407977}
-  lobbyItemUIPrefab: {fileID: 5898085995843765616, guid: d2f93076d8099d74d962e7c01c822a9b, type: 3}
-  lobbyListContentContainer: {fileID: 649521019}
 --- !u!1 &1044090690
 GameObject:
   m_ObjectHideFlags: 0
@@ -2197,8 +2196,9 @@ GameObject:
   - component: {fileID: 1044090691}
   - component: {fileID: 1044090693}
   - component: {fileID: 1044090692}
+  - component: {fileID: 1044090694}
   m_Layer: 5
-  m_Name: PlayerDataInputPanel
+  m_Name: PlayerAuthUI
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2264,6 +2264,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1044090690}
   m_CullTransparentMesh: 1
+--- !u!114 &1044090694
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1044090690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3740529eb82aabf4cb98b6c26dd295c3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerInputText: {fileID: 2076108365}
 --- !u!1 &1052815844
 GameObject:
   m_ObjectHideFlags: 0
@@ -3180,9 +3193,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 991203692}
-        m_TargetAssemblyTypeName: LobbyUI, Assembly-CSharp
-        m_MethodName: EnterPlayer
+      - m_Target: {fileID: 1044090694}
+        m_TargetAssemblyTypeName: PlayerAuthUI, Assembly-CSharp
+        m_MethodName: EnterPlayerButton
         m_Mode: 2
         m_Arguments:
           m_ObjectArgument: {fileID: 1556525235}
@@ -4152,10 +4165,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: Unity.Multiplayer.Widgets.SessionListBehaviour,
-          Unity.Multiplayer.Widgets
-        m_MethodName: RefreshSessionList
+      - m_Target: {fileID: 638121891}
+        m_TargetAssemblyTypeName: LobbyListUI, Assembly-CSharp
+        m_MethodName: RetreiveLobbyList
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -5191,6 +5203,18 @@ PrefabInstance:
     - target: {fileID: 4145757053397938628, guid: 486a2ed83f13391439c572882b6caea5, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4165803342109715289, guid: 486a2ed83f13391439c572882b6caea5, type: 3}
+      propertyPath: noteColor.b
+      value: 0.8490566
+      objectReference: {fileID: 0}
+    - target: {fileID: 4165803342109715289, guid: 486a2ed83f13391439c572882b6caea5, type: 3}
+      propertyPath: noteColor.g
+      value: 0.8490566
+      objectReference: {fileID: 0}
+    - target: {fileID: 4165803342109715289, guid: 486a2ed83f13391439c572882b6caea5, type: 3}
+      propertyPath: noteColor.r
+      value: 0.8490566
       objectReference: {fileID: 0}
     - target: {fileID: 4185006206528535852, guid: 486a2ed83f13391439c572882b6caea5, type: 3}
       propertyPath: m_Name
