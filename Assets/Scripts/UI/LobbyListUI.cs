@@ -41,9 +41,24 @@ public class LobbyListUI : MonoBehaviour
         }
     }
 
+    public async void JoinSelectedLobby(ButtonOnclickUI button = null)
+    {
+        if (selectedLobbyId == string.Empty)
+        {
+            LogUI.Instance.SendLogInformation("PLEASE SELECT LOBBY", LogUI.MessageType.NOTE);
+        }
+        else
+        {
+            if (await lobbyManager.JoinLobbyByID(selectedLobbyId))
+            {
+                button?.ApproveAction();
+            }
+        }
+    }
+
     private void ClearLobbyListContainer()
     {
-        selectedLobbyId = "";
+        selectedLobbyId = string.Empty;
         if (lobbyListContentContainer != null)
         {
             var childrenTransform =
@@ -101,10 +116,12 @@ public class LobbyListUI : MonoBehaviour
 
     private void OnDestroy()
     {
-        foreach (LobbyItemUISelectDelegate subscriber in OnLobbyItemSelected.GetInvocationList())
+        if (OnLobbyItemSelected != null)
         {
-            OnLobbyItemSelected -= subscriber;
+            foreach (LobbyItemUISelectDelegate subscriber in OnLobbyItemSelected.GetInvocationList())
+            {
+                OnLobbyItemSelected -= subscriber;
+            }
         }
     }
-
 }

@@ -3,11 +3,13 @@ using Unity.Services.Lobbies;
 using Unity.Services.Lobbies.Models;
 using System.Threading.Tasks;
 using System.Collections.Generic;
+using System;
+using Unity.Services.Authentication;
 
-public class LobbyManager : Singleton<LobbyManager>
+public class LobbyManager : Singleton<LobbyManager>, IDisposable
 {
     public const string LOBBY_NAME_KEY = "LobyName";
-    private bool creatingLobby, gettingLobbies;
+    private bool creatingLobby, gettingLobbies, joiningLobby, leavingLobby;
     private Lobby _joinedLobby;
     public Lobby JoinedLobby { get => _joinedLobby; }
     private List<Lobby> _listedLobbies;
@@ -42,7 +44,7 @@ public class LobbyManager : Singleton<LobbyManager>
             var queryResponse = await LobbyService.Instance.QueryLobbiesAsync(options);
             if (_listedLobbies == null)
             {
-                _listedLobbies = new List<Lobby>();    
+                _listedLobbies = new List<Lobby>();
             }
             _listedLobbies.Clear();
             foreach (var lobby in queryResponse.Results)
@@ -54,6 +56,16 @@ public class LobbyManager : Singleton<LobbyManager>
             gettingLobbies = false;
             return true;
         }
+        catch (LobbyServiceException e)
+        {
+            if (e.Reason == LobbyExceptionReason.RateLimited)
+            {
+                Debug.LogError("Rate limit exceeded: " + e.Message);
+                LogUI.Instance.SendLogInformation("RATE LIMIT EXCEED TRY AGAIN", LogUI.MessageType.ERROR);
+            }
+            gettingLobbies = false;
+            return false;
+        }
         catch (System.Exception ex)
         {
             LogUI.Instance.SendLogInformation("FAILED TO LIST LOBBIES", LogUI.MessageType.ERROR);
@@ -63,7 +75,7 @@ public class LobbyManager : Singleton<LobbyManager>
         }
     }
 
-    public async Task<bool> CreateLobby(string lobbyName) // it also automatically joins the client
+    public async Task<bool> CreateLobby(string lobbyName) // it also automatically joins the host
     {
         if (creatingLobby)
         {
@@ -86,6 +98,16 @@ public class LobbyManager : Singleton<LobbyManager>
             creatingLobby = false;
             return true;
         }
+        catch (LobbyServiceException e)
+        {
+            if (e.Reason == LobbyExceptionReason.RateLimited)
+            {
+                Debug.LogError("Rate limit exceeded: " + e.Message);
+                LogUI.Instance.SendLogInformation("RATE LIMIT EXCEED TRY AGAIN", LogUI.MessageType.ERROR);
+            }
+            creatingLobby = false;
+            return false;
+        }
         catch (System.Exception e)
         {
             Debug.LogError("Create Lobby error: " + e.Message);
@@ -93,83 +115,63 @@ public class LobbyManager : Singleton<LobbyManager>
             creatingLobby = false;
             return false;
         }
-
     }
 
-    public async Task DisconnectFromLobby(string lobbyId, string playerId)
+    public async Task<bool> JoinLobbyByID(string lobbyId)
     {
+        if (joiningLobby)
+        {
+            return false;
+        }
+        joiningLobby = true;
         try
         {
-            await LobbyService.Instance.RemovePlayerAsync(lobbyId, playerId);
+            _joinedLobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyId);
+            joiningLobby = false;
+            return true;
+        }
+        catch (LobbyServiceException e)
+        {
+            if (e.Reason == LobbyExceptionReason.RateLimited)
+            {
+                Debug.LogError("Rate limit exceeded: " + e.Message);
+                LogUI.Instance.SendLogInformation("RATE LIMIT EXCEED TRY AGAIN", LogUI.MessageType.ERROR);
+            }
+            joiningLobby = false;
+            return false;
         }
         catch (System.Exception e)
         {
-            Debug.LogError("Disconnect From Lobby error: " + e.Message);
-            LogUI.Instance.SendLogInformation("DISCONNECT FROM LOBBY ERROR", LogUI.MessageType.ERROR);
+            Debug.LogError("Join Lobby error: " + e.Message);
+            LogUI.Instance.SendLogInformation("JOIN LOBBY ERROR", LogUI.MessageType.ERROR);
+            joiningLobby = false;
+            return false;
         }
     }
 
-    // private async Task CreateLobby()
-    // {
-    //     try
-    //     {
-    //         // Create a new lobby or join an existing one
-    //         var options = new CreateLobbyOptions
-    //         {
-    //             Data = new System.Collections.Generic.Dictionary<string, DataObject>
-    //             {
-    //                 // Example: Add lobby-level data (optional)
-    //                 { "LobbyName", new DataObject(DataObject.VisibilityOptions.Public, "MyLobby") }
-    //             },
-    //             Player = new Player
-    //             {
-    //                 Data = new System.Collections.Generic.Dictionary<string, PlayerDataObject>
-    //                 {
-    //                     // Share the player's name as part of the player data
-    //                     { "PlayerName", new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, playerName) }
-    //                 }
-    //             }
-    //         };
+    public async Task<bool> LeaveLobby()
+    {
+        if (leavingLobby)
+        {
+            return false;
+        }
+        leavingLobby = true;
+        if (_joinedLobby != null)
+        {
+            string playerId = AuthenticationService.Instance.PlayerId;
+            await LobbyService.Instance.RemovePlayerAsync(_joinedLobby.Id, playerId);
+            leavingLobby = false;
+            return true;
+        }
+        else
+        {
+            leavingLobby = false;
+            return false;
+        }
+    }
 
-    //         // Create a new lobby
-    //         _joinedLobby = await LobbyService.Instance.CreateLobbyAsync("MyLobby", 4, options);
-    //         Debug.Log("Created Lobby: " + _joinedLobby.Id);
-
-    //         // Alternatively, you can join an existing lobby using:
-    //         // joinedLobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyId);
-    //     }
-    //     catch (System.Exception ex)
-    //     {
-    //         Debug.LogError("Failed to create or join lobby: " + ex.Message);
-    //     }
-    // }
-
-    // private async Task UpdatePlayerData()
-    // {
-    //     if (_joinedLobby != null)
-    //     {
-    //         try
-    //         {
-    //             // Update player data (e.g., player name)
-    //             var updatePlayerOptions = new UpdatePlayerOptions
-    //             {
-    //                 Data = new System.Collections.Generic.Dictionary<string, PlayerDataObject>
-    //                 {
-    //                     // Update the player's name
-    //                     { "PlayerName", new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, playerName) }
-    //                 }
-    //             };
-
-    //             // Update the player's data in the lobby
-    //             await LobbyService.Instance.UpdatePlayerAsync(_joinedLobby.Id, AuthenticationService.Instance.PlayerId, updatePlayerOptions);
-    //             Debug.Log("Updated Player Data");
-    //         }
-    //         catch (System.Exception ex)
-    //         {
-    //             Debug.LogError("Failed to update player data: " + ex.Message);
-    //         }
-    //     }
-    // }
-
-
+    public void Dispose()
+    {
+        
+    }
 }

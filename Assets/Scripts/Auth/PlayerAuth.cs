@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using TMPro;
@@ -6,7 +7,7 @@ using Unity.Services.Core;
 using Unity.Services.Lobbies.Models;
 using UnityEngine;
 
-public class PlayerAuth : Singleton<PlayerAuth>
+public class PlayerAuth : Singleton<PlayerAuth>, IDisposable
 {
     public const string PLAYER_NAME_KEY = "PlayerName";    
     private bool authenticating;
@@ -97,5 +98,10 @@ public class PlayerAuth : Singleton<PlayerAuth>
             LogUI.Instance.SendLogInformation("FAILED TO SING-IN", LogUI.MessageType.ERROR);
         }
         return false;
+    }
+
+    public void Dispose()
+    {
+        
     }
 }
