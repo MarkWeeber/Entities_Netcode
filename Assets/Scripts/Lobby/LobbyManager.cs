@@ -9,7 +9,11 @@ using Unity.Services.Authentication;
 public class LobbyManager : Singleton<LobbyManager>, IDisposable
 {
     public const string LOBBY_NAME_KEY = "LobyName";
+    public const string READY_STATE_KEY = "ReadyState";
     private bool creatingLobby, gettingLobbies, joiningLobby, leavingLobby;
+    private ServiceRateLimiter _deleteLobbyCooldown = new ServiceRateLimiter(2, 1f);
+    private ServiceRateLimiter _heartBeatCooldown = new ServiceRateLimiter(5, 30);
+    private Task _heartBeatTask;
     private Lobby _joinedLobby;
     public Lobby JoinedLobby { get => _joinedLobby; }
     private List<Lobby> _listedLobbies;
@@ -93,6 +97,8 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
                 Player = PlayerAuth.Instance.Player
             };
             _joinedLobby = await LobbyService.Instance.CreateLobbyAsync(lobbyName, 4, lobbyOptions);
+            await UpdatePlayerOnLobbyJoin(_joinedLobby.Id);
+            StartHeartBeat();
             Debug.Log("Lobby created");
             LogUI.Instance.SendLogInformation("LOBBY CREATED", LogUI.MessageType.SUCCESS);
             creatingLobby = false;
@@ -127,6 +133,8 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         try
         {
             _joinedLobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyId);
+            //_joinedLobby = await LobbyService.Instance.GetLobbyAsync(_joinedLobby.Id);
+            await UpdatePlayerOnLobbyJoin(_joinedLobby.Id);
             joiningLobby = false;
             return true;
         }
@@ -158,7 +166,7 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         leavingLobby = true;
         if (_joinedLobby != null)
         {
-            string playerId = AuthenticationService.Instance.PlayerId;
+            var playerId = AuthenticationService.Instance.PlayerId;
             await LobbyService.Instance.RemovePlayerAsync(_joinedLobby.Id, playerId);
             leavingLobby = false;
             return true;
@@ -170,8 +178,62 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         }
     }
 
+    private async Task UpdatePlayerOnLobbyJoin(string lobbyId)
+    {
+        var playerId = AuthenticationService.Instance.PlayerId;
+        var options = new UpdatePlayerOptions();
+        options.Data = new Dictionary<string, PlayerDataObject>()
+        {
+            {
+                PlayerAuth.PLAYER_NAME_KEY,
+                new PlayerDataObject(
+                    PlayerDataObject.VisibilityOptions.Member, PlayerAuth.Instance.Player.Data[PlayerAuth.PLAYER_NAME_KEY].Value
+                    )
+            },
+            {
+                READY_STATE_KEY,
+                new PlayerDataObject(
+                    PlayerDataObject.VisibilityOptions.Member, "NOT READY"
+                    )
+            }
+        };
+        await LobbyService.Instance.UpdatePlayerAsync(lobbyId, playerId, options);
+    }
+
+    private void StartHeartBeat()
+    {
+#pragma warning disable 4014
+        _heartBeatTask = HeartBeatLoop();
+#pragma warning restore 4014
+    }
+
+    private async Task HeartBeatLoop()
+    {
+        while (_joinedLobby != null)
+        {
+            await SendHeartbeatPingAsync();
+            await Task.Delay(8000);
+        }
+    }
+
+    private async Task SendHeartbeatPingAsync()
+    {
+        if (_joinedLobby == null)
+        {
+            return;
+        }
+        if (_heartBeatCooldown.IsCoolingDown)
+        {
+            return;
+        }
+        await _heartBeatCooldown.QueueUntilCooldown();
+        await LobbyService.Instance.SendHeartbeatPingAsync(_joinedLobby.Id);
+    }
+
     public void Dispose()
     {
-        
+#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        LeaveLobby();
+#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
     }
 }

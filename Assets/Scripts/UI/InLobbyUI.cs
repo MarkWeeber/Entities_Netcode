@@ -62,12 +62,19 @@ public class InLobbyUI : MonoBehaviour
         foreach (var player in lobbyManager.JoinedLobby.Players)
         {
             var playerId = player.Id;
+            var playerData = player.Data;
+            if (playerData == null)
+            {
+                Debug.LogWarning("Player data is null");
+                return;
+            }
             var playerName = player.Data[PlayerAuth.PLAYER_NAME_KEY].Value;
+            var readyState = player.Data[LobbyManager.READY_STATE_KEY].Value;
             if (playersListContainer != null)
             {
                 var instantiatedItem = Instantiate(playerLobbyItemPrefab, playersListContainer);
                 var playerListItem = instantiatedItem.GetComponent<PlayerLobbyItemUI>();
-                playerListItem.SetPlayerLobbyItemDetails(playerId, playerName, "xx");
+                playerListItem.SetPlayerLobbyItemDetails(playerId, playerName, readyState);
             }
 
         }

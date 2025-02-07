@@ -33,7 +33,7 @@ public class PlayerAuth : Singleton<PlayerAuth>, IDisposable
     public void UpdatePlayerNameData(string playerName)
     {
         CheckDataInitialized();
-        _player.Data.AddOrUpdate(PLAYER_NAME_KEY, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Public, playerName));
+        _player.Data.AddOrUpdate(PLAYER_NAME_KEY, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, playerName));
     }
 
     public async Task<bool> Authenticate()
