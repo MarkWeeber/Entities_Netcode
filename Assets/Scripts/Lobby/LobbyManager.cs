@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Collections.Generic;
 using System;
 using Unity.Services.Authentication;
+using System.Linq;
 
 public class LobbyManager : Singleton<LobbyManager>, IDisposable
 {
@@ -12,7 +13,7 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
     public const int HEARTBEAT_RATE_LIMIT = 8000;
     public const string LOBBY_NAME_KEY = "LobyName";
     public const string READY_STATE_KEY = "ReadyState";
-    private bool creatingLobby, gettingLobbies, joiningLobby, leavingLobby, refreshingJoinedLobby;
+    private bool creatingLobby, gettingLobbies, joiningLobby, leavingLobby, refreshingJoinedLobby, updatingPlayerData;
     private ServiceRateLimiter _deleteLobbyCooldown = new ServiceRateLimiter(2, 1f);
     private ServiceRateLimiter _heartBeatCooldown = new ServiceRateLimiter(5, 30);
     private Task _heartBeatTask;
@@ -64,11 +65,7 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         }
         catch (LobbyServiceException e)
         {
-            if (e.Reason == LobbyExceptionReason.RateLimited)
-            {
-                Debug.LogError("Rate limit exceeded: " + e.Message);
-                LogUI.Instance.SendLogInformation("RATE LIMIT EXCEED TRY AGAIN", LogUI.MessageType.ERROR);
-            }
+            SendRateLimitExceedMessage(e);
             gettingLobbies = false;
             return false;
         }
@@ -108,11 +105,7 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         }
         catch (LobbyServiceException e)
         {
-            if (e.Reason == LobbyExceptionReason.RateLimited)
-            {
-                Debug.LogError("Rate limit exceeded: " + e.Message);
-                LogUI.Instance.SendLogInformation("RATE LIMIT EXCEED TRY AGAIN", LogUI.MessageType.ERROR);
-            }
+            SendRateLimitExceedMessage(e);
             creatingLobby = false;
             return false;
         }
@@ -141,11 +134,7 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         }
         catch (LobbyServiceException e)
         {
-            if (e.Reason == LobbyExceptionReason.RateLimited)
-            {
-                Debug.LogError("Rate limit exceeded: " + e.Message);
-                LogUI.Instance.SendLogInformation("RATE LIMIT EXCEED TRY AGAIN", LogUI.MessageType.ERROR);
-            }
+            SendRateLimitExceedMessage(e);
             joiningLobby = false;
             return false;
         }
@@ -177,11 +166,7 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         }
         catch (LobbyServiceException e)
         {
-            if (e.Reason == LobbyExceptionReason.RateLimited)
-            {
-                Debug.LogError("Rate limit exceeded: " + e.Message);
-                LogUI.Instance.SendLogInformation("RATE LIMIT EXCEED TRY AGAIN", LogUI.MessageType.ERROR);
-            }
+            SendRateLimitExceedMessage(e);
             refreshingJoinedLobby = false;
             return false;
         }
@@ -213,6 +198,52 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         else
         {
             leavingLobby = false;
+            return false;
+        }
+    }
+
+    public async Task<bool> UpdatePlayerData(string key, string value)
+    {
+        if (!InLobby || updatingPlayerData)
+        {
+            return false;
+        }
+        updatingPlayerData = true;
+        try
+        {
+            var playerId = AuthenticationService.Instance.PlayerId;
+            var player = _joinedLobby.Players.Where(i => i.Id == playerId).FirstOrDefault();
+            if (player != null)
+            {
+                var playerDataObject = new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, value);
+                player.Data.AddOrUpdate(key, playerDataObject);
+                var lobbyId = _joinedLobby.Id;
+                var options = new UpdatePlayerOptions();
+                options.Data = player.Data;
+                await LobbyService.Instance.UpdatePlayerAsync(lobbyId, playerId, options);
+                updatingPlayerData = false;
+                return true;
+            }
+            else
+            {
+                Debug.LogError("Player not found in lobby");
+                LogUI.Instance.SendLogInformation("PLAYER NOT FOUND", LogUI.MessageType.ERROR);
+                updatingPlayerData = false;
+                return false;
+            }
+            
+        }
+        catch (LobbyServiceException e)
+        {
+            SendRateLimitExceedMessage(e);
+            updatingPlayerData = false;
+            return false;
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("Player data update error: " + e.Message);
+            LogUI.Instance.SendLogInformation("PLAYER UPDATE ERROR", LogUI.MessageType.ERROR);
+            updatingPlayerData = false;
             return false;
         }
     }
@@ -265,6 +296,15 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         }
         await _heartBeatCooldown.QueueUntilCooldown();
         await LobbyService.Instance.SendHeartbeatPingAsync(_joinedLobby.Id);
+    }
+
+    private void SendRateLimitExceedMessage(LobbyServiceException e)
+    {
+        if (e.Reason == LobbyExceptionReason.RateLimited)
+        {
+            Debug.LogError("Rate limit exceeded: " + e.Message);
+            LogUI.Instance.SendLogInformation("RATE LIMIT EXCEED TRY AGAIN", LogUI.MessageType.ERROR);
+        }
     }
 
     public async void Dispose()

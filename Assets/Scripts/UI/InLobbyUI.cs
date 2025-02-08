@@ -74,6 +74,11 @@ public class InLobbyUI : MonoBehaviour
 
     }
 
+    public async void ToggleReadyState()
+    {
+
+    }
+
     private async void Initialize()
     {
         frontCover.gameObject.SetActive(true);
