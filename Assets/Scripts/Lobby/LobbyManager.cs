@@ -8,9 +8,11 @@ using Unity.Services.Authentication;
 
 public class LobbyManager : Singleton<LobbyManager>, IDisposable
 {
+    public const int RATE_LIMIT = 1000;
+    public const int HEARTBEAT_RATE_LIMIT = 8000;
     public const string LOBBY_NAME_KEY = "LobyName";
     public const string READY_STATE_KEY = "ReadyState";
-    private bool creatingLobby, gettingLobbies, joiningLobby, leavingLobby;
+    private bool creatingLobby, gettingLobbies, joiningLobby, leavingLobby, refreshingJoinedLobby;
     private ServiceRateLimiter _deleteLobbyCooldown = new ServiceRateLimiter(2, 1f);
     private ServiceRateLimiter _heartBeatCooldown = new ServiceRateLimiter(5, 30);
     private Task _heartBeatTask;
@@ -18,7 +20,7 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
     public Lobby JoinedLobby { get => _joinedLobby; }
     private List<Lobby> _listedLobbies;
     public List<Lobby> ListedLobbies { get => _listedLobbies; }
-
+    public bool InLobby { get => (_joinedLobby != null) ? true : false; }
 
     public async Task<bool> GetLobbiesList()
     {
@@ -133,7 +135,6 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         try
         {
             _joinedLobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyId);
-            //_joinedLobby = await LobbyService.Instance.GetLobbyAsync(_joinedLobby.Id);
             await UpdatePlayerOnLobbyJoin(_joinedLobby.Id);
             joiningLobby = false;
             return true;
@@ -157,6 +158,42 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         }
     }
 
+    public async Task<bool> RefreshJoinedLobby()
+    {
+        if (!InLobby)
+        {
+            return false;
+        }
+        if (refreshingJoinedLobby)
+        {
+            return false;
+        }
+        refreshingJoinedLobby = true;
+        try
+        {
+            _joinedLobby = await LobbyService.Instance.GetLobbyAsync(_joinedLobby.Id);
+            refreshingJoinedLobby = false;
+            return true;
+        }
+        catch (LobbyServiceException e)
+        {
+            if (e.Reason == LobbyExceptionReason.RateLimited)
+            {
+                Debug.LogError("Rate limit exceeded: " + e.Message);
+                LogUI.Instance.SendLogInformation("RATE LIMIT EXCEED TRY AGAIN", LogUI.MessageType.ERROR);
+            }
+            refreshingJoinedLobby = false;
+            return false;
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("Lobby refresh error: " + e.Message);
+            LogUI.Instance.SendLogInformation("LOBBY REFRESH ERROR", LogUI.MessageType.ERROR);
+            refreshingJoinedLobby = false;
+            return false;
+        }
+    }
+
     public async Task<bool> LeaveLobby()
     {
         if (leavingLobby)
@@ -164,10 +201,12 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
             return false;
         }
         leavingLobby = true;
-        if (_joinedLobby != null)
+        if (InLobby)
         {
             var playerId = AuthenticationService.Instance.PlayerId;
             await LobbyService.Instance.RemovePlayerAsync(_joinedLobby.Id, playerId);
+            _joinedLobby = null;
+            Debug.Log("Lobby left, InLobby value is " + InLobby.ToString());
             leavingLobby = false;
             return true;
         }
@@ -202,23 +241,21 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
 
     private void StartHeartBeat()
     {
-#pragma warning disable 4014
         _heartBeatTask = HeartBeatLoop();
-#pragma warning restore 4014
     }
 
     private async Task HeartBeatLoop()
     {
-        while (_joinedLobby != null)
+        while (InLobby)
         {
+            await Task.Delay(HEARTBEAT_RATE_LIMIT);
             await SendHeartbeatPingAsync();
-            await Task.Delay(8000);
         }
     }
 
     private async Task SendHeartbeatPingAsync()
     {
-        if (_joinedLobby == null)
+        if (!InLobby)
         {
             return;
         }
@@ -230,10 +267,8 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         await LobbyService.Instance.SendHeartbeatPingAsync(_joinedLobby.Id);
     }
 
-    public void Dispose()
+    public async void Dispose()
     {
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-        LeaveLobby();
-#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        await LeaveLobby();
     }
 }

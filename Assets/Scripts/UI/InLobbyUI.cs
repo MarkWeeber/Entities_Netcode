@@ -1,5 +1,9 @@
+using System;
+using System.Collections;
 using System.Linq;
+using System.Threading.Tasks;
 using TMPro;
+using Unity.Services.Lobbies;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -14,8 +18,8 @@ public class InLobbyUI : MonoBehaviour
     [SerializeField] private TMP_Text lobbyNameUIText;
     [SerializeField] private Transform playersListContainer;
     [SerializeField] private GameObject playerLobbyItemPrefab;
+    [SerializeField] private Transform frontCover;
     [SerializeField] private UnityEvent OnLobbyExit;
-
     private MemberRole memberRole;
     // look if joined lobby is valid
     // if no connection or no joined lobby return to lobby list with log message
@@ -23,21 +27,72 @@ public class InLobbyUI : MonoBehaviour
     // if it's host then send regular heartbeats
     // it it's not a host then...
 
-    private LobbyManager lobbyManager;
-    private PlayerAuth playerAuth;
+    private LobbyManager _lobbyManager;
+    private PlayerAuth _playerAuth;
+    private bool _polling;
+    private float _pollTimer = 5f;
+    private Task _rateLimit = Task.Delay(TimeSpan.FromSeconds(1f));
 
     private void OnEnable()
     {
-        lobbyManager = LobbyManager.Instance;
-        playerAuth = PlayerAuth.Instance;
-        if (lobbyManager.JoinedLobby != null)
+        _lobbyManager = LobbyManager.Instance;
+        _playerAuth = PlayerAuth.Instance;
+        Initialize();
+    }
+
+    private void OnDisable()
+    {
+        _polling = false;
+        _pollTimer = 5f;
+        ClearPlayerListContainer();
+        frontCover.gameObject.SetActive(true);
+    }
+
+    private async void Update()
+    {
+        if (_polling)
+        {
+            if (_pollTimer > 0f)
+            {
+                _pollTimer -= Time.deltaTime;
+            }
+            else
+            {
+                _pollTimer = 5f;
+                await _lobbyManager.RefreshJoinedLobby();
+                FillPlayersList();
+            }
+        }
+    }
+
+    public async void LeaveLobbyButton()
+    {
+        if (await _lobbyManager.LeaveLobby())
+        {
+            OnLobbyExit?.Invoke();
+        }
+
+    }
+
+    private async void Initialize()
+    {
+        frontCover.gameObject.SetActive(true);
+        await Task.Delay(LobbyManager.RATE_LIMIT);
+        frontCover.gameObject.SetActive(false);
+        if (_lobbyManager.InLobby)
         {
             // plot lobby name
-            var lobbyName = lobbyManager.JoinedLobby.Name;
+            var lobbyName = _lobbyManager.JoinedLobby.Name;
             lobbyNameUIText.text = lobbyName;
-            // plot lobby joined players
-            FillPlayersList();
-            // assign callbacks
+            if (await _lobbyManager.RefreshJoinedLobby())
+            {
+                // plot lobby joined players
+                FillPlayersList();
+                // make coroutine to periodically poll lobby
+                _polling = true;
+                _pollTimer = 5f;
+                // assign callbacks    
+            }
         }
         else
         {
@@ -47,21 +102,13 @@ public class InLobbyUI : MonoBehaviour
         }
     }
 
-    public async void LeaveLobbyButton()
-    {
-        if (await lobbyManager.LeaveLobby())
-        {
-            OnLobbyExit?.Invoke();
-        }
-
-    }
-
     private void FillPlayersList()
     {
         ClearPlayerListContainer();
-        foreach (var player in lobbyManager.JoinedLobby.Players)
+        foreach (var player in _lobbyManager.JoinedLobby.Players)
         {
             var playerId = player.Id;
+            Debug.Log("Player ID: " + playerId.ToString());
             var playerData = player.Data;
             if (playerData == null)
             {
@@ -93,4 +140,6 @@ public class InLobbyUI : MonoBehaviour
             }
         }
     }
+
+
 }
