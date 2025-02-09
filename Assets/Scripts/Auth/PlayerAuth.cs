@@ -29,6 +29,7 @@ public class PlayerAuth : Singleton<PlayerAuth>, IDisposable
         }
         private set => _player = value;
     }
+    public string PlayerId { get => AuthenticationService.Instance.PlayerId; }
 
     public void UpdatePlayerNameData(string playerName)
     {

@@ -8,26 +8,19 @@ public class PlayerLobbyItemUI : MonoBehaviour
     [SerializeField] private TMP_Text playerStatusText;
     [SerializeField] private Color notReadyColor = new Color(0.85f, 0.85f, 0.85f, 1f);
     [SerializeField] private Color readyColor = new Color(0f, 1f, 0f, 1f);
-    private bool ready;
-    public void SetPlayerLobbyItemDetails(string playerId, string playerName, string playerStatus)
+    public void SetPlayerLobbyItemDetails(string playerId, string playerName, bool playerIsReady)
     {
         playerIdText.text = playerId;
         playerNameText.text = playerName;
-        playerStatusText.text = playerStatus;
-        playerStatusText.color = notReadyColor;
-        ready = false;
-    }
-
-    public void ToggleReady()
-    {
-        if (ready)
+        if (playerIsReady)
         {
-            playerStatusText.color = notReadyColor;
+            playerStatusText.color = readyColor;
+            playerStatusText.text = LobbyManager.READY_STATE_POSITIVE;
         }
         else
         {
-            playerStatusText.color = readyColor;
+            playerStatusText.color = notReadyColor;
+            playerStatusText.text = LobbyManager.READY_STATE_NEGATIVE;
         }
-        ready = !ready;
     }
 }

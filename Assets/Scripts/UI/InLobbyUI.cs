@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Linq;
 using System.Threading.Tasks;
 using TMPro;
@@ -20,30 +19,28 @@ public class InLobbyUI : MonoBehaviour
     [SerializeField] private GameObject playerLobbyItemPrefab;
     [SerializeField] private Transform frontCover;
     [SerializeField] private UnityEvent OnLobbyExit;
+    [SerializeField] private float pollingTime = 15f;
     private MemberRole memberRole;
-    // look if joined lobby is valid
-    // if no connection or no joined lobby return to lobby list with log message
-    // if joined lobby is valid then check if it's host or not
-    // if it's host then send regular heartbeats
-    // it it's not a host then...
 
     private LobbyManager _lobbyManager;
     private PlayerAuth _playerAuth;
     private bool _polling;
-    private float _pollTimer = 5f;
+    private float _pollTimer;
     private Task _rateLimit = Task.Delay(TimeSpan.FromSeconds(1f));
+    private LobbyEventCallbacks _callbacks;
 
     private void OnEnable()
     {
         _lobbyManager = LobbyManager.Instance;
         _playerAuth = PlayerAuth.Instance;
+        _callbacks = new LobbyEventCallbacks();
         Initialize();
     }
 
     private void OnDisable()
     {
         _polling = false;
-        _pollTimer = 5f;
+        _pollTimer = pollingTime;
         ClearPlayerListContainer();
         frontCover.gameObject.SetActive(true);
     }
@@ -58,7 +55,7 @@ public class InLobbyUI : MonoBehaviour
             }
             else
             {
-                _pollTimer = 5f;
+                _pollTimer = pollingTime;
                 await _lobbyManager.RefreshJoinedLobby();
                 FillPlayersList();
             }
@@ -71,12 +68,19 @@ public class InLobbyUI : MonoBehaviour
         {
             OnLobbyExit?.Invoke();
         }
-
     }
 
     public async void ToggleReadyState()
     {
-
+        var playerId = _playerAuth.PlayerId;
+        var player = _lobbyManager.JoinedLobby.Players.Where(i => i.Id == playerId).FirstOrDefault();
+        var playerData = player.Data;
+        if (playerData != null)
+        {
+            var currentReadyState = playerData[LobbyManager.READY_STATE_KEY].Value;
+            var newReadyState = (currentReadyState == LobbyManager.READY_STATE_POSITIVE) ? LobbyManager.READY_STATE_NEGATIVE : LobbyManager.READY_STATE_POSITIVE;
+            await _lobbyManager.UpdatePlayerData(LobbyManager.READY_STATE_KEY, newReadyState);
+        }
     }
 
     private async void Initialize()
@@ -86,17 +90,18 @@ public class InLobbyUI : MonoBehaviour
         frontCover.gameObject.SetActive(false);
         if (_lobbyManager.InLobby)
         {
-            // plot lobby name
             var lobbyName = _lobbyManager.JoinedLobby.Name;
             lobbyNameUIText.text = lobbyName;
             if (await _lobbyManager.RefreshJoinedLobby())
             {
-                // plot lobby joined players
                 FillPlayersList();
-                // make coroutine to periodically poll lobby
                 _polling = true;
                 _pollTimer = 5f;
-                // assign callbacks    
+                if (await _lobbyManager.SubscribeToLobbyChangedEvent(_callbacks))
+                {
+                    Debug.Log("Assigning callbacks");
+                    _callbacks.LobbyChanged += OnLobbyCHanged;
+                }
             }
         }
         else
@@ -113,7 +118,6 @@ public class InLobbyUI : MonoBehaviour
         foreach (var player in _lobbyManager.JoinedLobby.Players)
         {
             var playerId = player.Id;
-            Debug.Log("Player ID: " + playerId.ToString());
             var playerData = player.Data;
             if (playerData == null)
             {
@@ -122,11 +126,12 @@ public class InLobbyUI : MonoBehaviour
             }
             var playerName = player.Data[PlayerAuth.PLAYER_NAME_KEY].Value;
             var readyState = player.Data[LobbyManager.READY_STATE_KEY].Value;
+            var playerIsReady = (readyState == LobbyManager.READY_STATE_POSITIVE) ? true : false;
             if (playersListContainer != null)
             {
                 var instantiatedItem = Instantiate(playerLobbyItemPrefab, playersListContainer);
                 var playerListItem = instantiatedItem.GetComponent<PlayerLobbyItemUI>();
-                playerListItem.SetPlayerLobbyItemDetails(playerId, playerName, readyState);
+                playerListItem.SetPlayerLobbyItemDetails(playerId, playerName, playerIsReady);
             }
 
         }
@@ -146,5 +151,10 @@ public class InLobbyUI : MonoBehaviour
         }
     }
 
-
+    private void OnLobbyCHanged(ILobbyChanges changes)
+    {
+        _pollTimer = pollingTime;
+        //await _lobbyManager.RefreshJoinedLobby();
+        FillPlayersList();
+    }
 }
