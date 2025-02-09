@@ -56,6 +56,7 @@ public class InLobbyUI : MonoBehaviour
             else
             {
                 _pollTimer = pollingTime;
+                Debug.Log("Polling");
                 await _lobbyManager.RefreshJoinedLobby();
                 FillPlayersList();
             }
@@ -96,7 +97,7 @@ public class InLobbyUI : MonoBehaviour
             {
                 FillPlayersList();
                 _polling = true;
-                _pollTimer = 5f;
+                _pollTimer = pollingTime;
                 if (await _lobbyManager.SubscribeToLobbyChangedEvent(_callbacks))
                 {
                     Debug.Log("Assigning callbacks");
@@ -151,10 +152,11 @@ public class InLobbyUI : MonoBehaviour
         }
     }
 
-    private void OnLobbyCHanged(ILobbyChanges changes)
+    private async void OnLobbyCHanged(ILobbyChanges changes)
     {
         _pollTimer = pollingTime;
-        //await _lobbyManager.RefreshJoinedLobby();
+        await Task.Delay(100);
+        await _lobbyManager.RefreshJoinedLobby();
         FillPlayersList();
     }
 }
