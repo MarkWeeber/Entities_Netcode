@@ -16,13 +16,12 @@ public class LobbyListUI : MonoBehaviour
         RetreivePrefsOnLobbyName();
     }
 
-    public async void RetreiveLobbyList(ButtonOnclickUI button = null)
+    public async void RetreiveLobbyList()
     {
         if (await lobbyManager.GetLobbiesList())
         {
             UpdateLobbiesList();
         }
-        button?.ApproveAction();
     }
 
     public async void CreateLobbyButton(ButtonOnclickUI button = null)

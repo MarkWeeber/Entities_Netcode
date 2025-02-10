@@ -17,19 +17,9 @@ public class ParallelTimer : SingletonInitializer<ParallelTimer>, IInitializer
             _timers = value;
         }
     }
-    public async Task QueTimers()
-    {
-        foreach (var timer in Timers)
-        {
-            
-        }
-    }
 
     public void Initialize()
     {
-        Debug.Log("ParallelTimer initialized");
-#pragma warning disable CS4014
-        QueTimers();
-#pragma warning restore CS4014
+
     }
 }
