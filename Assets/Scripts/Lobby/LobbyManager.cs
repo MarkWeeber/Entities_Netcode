@@ -15,7 +15,7 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
     public const string READY_STATE_KEY = "ReadyState";
     public const string READY_STATE_POSITIVE = "READY";
     public const string READY_STATE_NEGATIVE = "NOT READY";
-    private bool _busy;
+    private AsyncCaller _asyncCaller = new AsyncCaller();
     //private bool _creatingLobby, _gettingLobbies, _joiningLobby, _leavingLobby,
     //    _refreshingJoinedLobby, _updatingPlayerData, _subscribingToLobbyChangedEvent;
     private ServiceRateLimiter _deleteLobbyCooldown = new ServiceRateLimiter(2, 1f);
@@ -26,17 +26,18 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
     private List<Lobby> _listedLobbies;
     public List<Lobby> ListedLobbies { get => _listedLobbies; }
     public bool InLobby { get => (_joinedLobby != null) ? true : false; }
+    private ParallelTimer _parallelTimer;
+
 
     public async Task<bool> GetLobbiesList()
     {
-        while (_busy)
-        {
-            Debug.Log("Get lobbies stucked");
-            await Task.Delay(RATE_LIMIT);
-            Debug.Log("Get lobbies released");
-        }
-        _busy = true;
-        Debug.Log("TAKEN BY GetLobbiesList");
+        // while (true)
+        // {
+        //     // if (!_serviceRateLimiter.IsActive)
+        //     //     break;
+        // }
+        _parallelTimer = ParallelTimer.Instance;
+        return false;
         try
         {
             var options = new QueryLobbiesOptions();
@@ -67,34 +68,38 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
             }
             LogUI.Instance.SendLogInformation("LOBBIES FOUND: " + _listedLobbies.Count, LogUI.MessageType.NOTE);
             Debug.Log("Query lobbies success, lobbies found: " + _listedLobbies.Count);
-            _busy = false;
+            //_serviceRateLimiter.QueueTimer();
             Debug.Log("RELEASED BY GetLobbiesList T");
             return true;
         }
         catch (LobbyServiceException e)
         {
             SendRateLimitExceedMessage(e);
-            _busy = false;
+            //_serviceRateLimiter.QueueTimer();
             return false;
         }
         catch (System.Exception ex)
         {
             LogUI.Instance.SendLogInformation("FAILED TO LIST LOBBIES", LogUI.MessageType.ERROR);
             Debug.LogError("Failed to list lobbies: " + ex.Message);
-            _busy = false;
+            //_serviceRateLimiter.QueueTimer();
             return false;
         }
     }
 
     public async Task<bool> CreateLobby(string lobbyName) // it also automatically joins the host
     {
-        while (_busy)
+        while (_asyncCaller.Busy)
         {
+            if (_asyncCaller.TakenBy == "CreateLobby")
+            {
+                return false;
+            }
             Debug.Log("Create lobby stucked");
             await Task.Delay(RATE_LIMIT);
             Debug.Log("Create lobby released");
         }
-        _busy = true;
+        _asyncCaller.Book("CreateLobby");
         Debug.Log("TAKEN BY CreateLobby");
         try
         {
@@ -109,7 +114,7 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
             _joinedLobby = await LobbyService.Instance.CreateLobbyAsync(lobbyName, 4, lobbyOptions);
             Debug.Log("Lobby created");
             LogUI.Instance.SendLogInformation("LOBBY CREATED", LogUI.MessageType.SUCCESS);
-            _busy = false;
+            _asyncCaller.Release();
             Debug.Log("RELEASED BY CreateLobby T");
             await UpdatePlayerOnLobbyJoin(_joinedLobby.Id);
             StartHeartBeat();
@@ -118,47 +123,51 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         catch (LobbyServiceException e)
         {
             SendRateLimitExceedMessage(e);
-            _busy = false;
+            _asyncCaller.Release();
             return false;
         }
         catch (System.Exception e)
         {
             Debug.LogError("Create Lobby error: " + e.Message);
             LogUI.Instance.SendLogInformation("LOBBY CREATE ERROR", LogUI.MessageType.ERROR);
-            _busy = false;
+            _asyncCaller.Release();
             return false;
         }
     }
 
     public async Task<bool> JoinLobbyByID(string lobbyId)
     {
-        while (_busy)
+        while (_asyncCaller.Busy)
         {
+            if (_asyncCaller.TakenBy == "JoinLobbyByID")
+            {
+                return false;
+            }
             Debug.Log("Join lobby stucked");
             await Task.Delay(RATE_LIMIT);
             Debug.Log("Join lobby released");
         }
-        _busy = true;
+        _asyncCaller.Book("JoinLobbyByID");
         Debug.Log("TAKEN BY JoinLobbyByID");
         try
         {
             _joinedLobby = await LobbyService.Instance.JoinLobbyByIdAsync(lobbyId);
             Debug.Log("RELEASED BY JoinLobbyByID T");
-            _busy = false;
+            _asyncCaller.Release();
             await UpdatePlayerOnLobbyJoin(_joinedLobby.Id);
             return true;
         }
         catch (LobbyServiceException e)
         {
             SendRateLimitExceedMessage(e);
-            _busy = false;
+            _asyncCaller.Release();
             return false;
         }
         catch (System.Exception e)
         {
             Debug.LogError("Join Lobby error: " + e.Message);
             LogUI.Instance.SendLogInformation("JOIN LOBBY ERROR", LogUI.MessageType.ERROR);
-            _busy = false;
+            _asyncCaller.Release();
             return false;
         }
     }
@@ -169,32 +178,36 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         {
             return false;
         }
-        while (_busy)
+        while (_asyncCaller.Busy)
         {
+            if (_asyncCaller.TakenBy == "RefreshJoinedLobby")
+            {
+                return false;
+            }
             Debug.Log("RefreshJoinedLobby stucked");
             await Task.Delay(RATE_LIMIT);
             Debug.Log("RefreshJoinedLobby released");
         }
-        _busy = true;
+        _asyncCaller.Book("RefreshJoinedLobby");
         Debug.Log("TAKEN BY RefreshJoinedLobby");
         try
         {
             _joinedLobby = await LobbyService.Instance.GetLobbyAsync(_joinedLobby.Id);
-            _busy = false;
+            _asyncCaller.Release();
             Debug.Log("RELEASED BY RefreshJoinedLobby T");
             return true;
         }
         catch (LobbyServiceException e)
         {
             SendRateLimitExceedMessage(e);
-            _busy = false;
+            _asyncCaller.Release();
             return false;
         }
         catch (System.Exception e)
         {
             Debug.LogError("Lobby refresh error: " + e.Message);
             LogUI.Instance.SendLogInformation("LOBBY REFRESH ERROR", LogUI.MessageType.ERROR);
-            _busy = false;
+            _asyncCaller.Release();
             return false;
         }
     }
@@ -205,13 +218,17 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         {
             return false;
         }
-        while (_busy)
+        while (_asyncCaller.Busy)
         {
+            if (_asyncCaller.TakenBy == "UpdatePlayerData")
+            {
+                return false;
+            }
             Debug.Log("UpdatePlayerData stucked");
             await Task.Delay(RATE_LIMIT);
             Debug.Log("UpdatePlayerData released");
         }
-        _busy = true;
+        _asyncCaller.Book("UpdatePlayerData");
         Debug.Log("TAKEN BY UpdatePlayerData");
         try
         {
@@ -225,7 +242,7 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
                 var options = new UpdatePlayerOptions();
                 options.Data = player.Data;
                 await LobbyService.Instance.UpdatePlayerAsync(lobbyId, playerId, options);
-                _busy = false;
+                _asyncCaller.Release();
                 Debug.Log("RELEASED BY UpdatePlayerData T");
                 return true;
             }
@@ -233,7 +250,7 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
             {
                 Debug.LogError("Player not found in lobby");
                 LogUI.Instance.SendLogInformation("PLAYER NOT FOUND", LogUI.MessageType.ERROR);
-                _busy = false;
+                _asyncCaller.Release();
                 return false;
             }
 
@@ -241,27 +258,31 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         catch (LobbyServiceException e)
         {
             SendRateLimitExceedMessage(e);
-            _busy = false;
+            _asyncCaller.Release();
             return false;
         }
         catch (System.Exception e)
         {
             Debug.LogError("Player data update error: " + e.Message);
             LogUI.Instance.SendLogInformation("PLAYER UPDATE ERROR", LogUI.MessageType.ERROR);
-            _busy = false;
+            _asyncCaller.Release();
             return false;
         }
     }
 
     public async Task<bool> LeaveLobby()
     {
-        while (_busy)
+        while (_asyncCaller.Busy)
         {
+            if (_asyncCaller.TakenBy == "LeaveLobby")
+            {
+                return false;
+            }
             Debug.Log("LeaveLobby stucked");
             await Task.Delay(RATE_LIMIT);
             Debug.Log("LeaveLobby released");
         }
-        _busy = true;
+        _asyncCaller.Book("LeaveLobby");
         Debug.Log("TAKEN BY LeaveLobby");
         if (InLobby)
         {
@@ -269,13 +290,13 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
             await LobbyService.Instance.RemovePlayerAsync(_joinedLobby.Id, playerId);
             _joinedLobby = null;
             Debug.Log("Lobby left, InLobby value is " + InLobby.ToString());
-            _busy = false;
+            _asyncCaller.Release();
             Debug.Log("RELEASED BY LeaveLobby T");
             return true;
         }
         else
         {
-            _busy = false;
+            _asyncCaller.Release();
             return false;
         }
     }
@@ -286,33 +307,37 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         {
             return false;
         }
-        while (_busy)
+        while (_asyncCaller.Busy)
         {
+            if (_asyncCaller.TakenBy == "SubscribeToLobbyChangedEvent")
+            {
+                return false;
+            }
             Debug.Log("SubscribeToLobbyChangedEvent stucked");
             await Task.Delay(RATE_LIMIT);
             Debug.Log("SubscribeToLobbyChangedEvent released");
         }
-        _busy = true;
+        _asyncCaller.Book("SubscribeToLobbyChangedEvent");
         Debug.Log("TAKEN BY SubscribeToLobbyChangedEvent");
         try
         {
             var lobbyId = _joinedLobby.Id;
             await LobbyService.Instance.SubscribeToLobbyEventsAsync(lobbyId, callbacks);
-            _busy = false;
+            _asyncCaller.Release();
             Debug.Log("RELEASED BY SubscribeToLobbyChangedEvent T");
             return true;
         }
         catch (LobbyServiceException e)
         {
             SendRateLimitExceedMessage(e);
-            _busy = false;
+            _asyncCaller.Release();
             return false;
         }
         catch (System.Exception e)
         {
             Debug.LogError("Lobby event subscription error: " + e.Message);
             LogUI.Instance.SendLogInformation("EVENT SUBSCRIPTION ERROR", LogUI.MessageType.ERROR);
-            _busy = false;
+            _asyncCaller.Release();
             return false;
         }
     }
@@ -323,13 +348,17 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         {
             return;
         }
-        while (_busy)
+        while (_asyncCaller.Busy)
         {
+            if (_asyncCaller.TakenBy == "UpdatePlayerOnLobbyJoin")
+            {
+                return;
+            }
             Debug.Log("UpdatePlayerOnLobbyJoin stucked");
             await Task.Delay(RATE_LIMIT);
             Debug.Log("UpdatePlayerOnLobbyJoin released");
         }
-        _busy = true;
+        _asyncCaller.Book("UpdatePlayerOnLobbyJoin");
         Debug.Log("TAKEN BY UpdatePlayerOnLobbyJoin");
         try
         {
@@ -351,21 +380,21 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
                 }
             };
             await LobbyService.Instance.UpdatePlayerAsync(lobbyId, playerId, options);
-            _busy = false;
+            _asyncCaller.Release();
             Debug.Log("RELEASED BY UpdatePlayerOnLobbyJoin T");
             return;
         }
         catch (LobbyServiceException e)
         {
             SendRateLimitExceedMessage(e);
-            _busy = false;
+            _asyncCaller.Release();
             return;
         }
         catch (Exception e)
         {
             Debug.LogError("Update player on lobby error: " + e.Message);
             LogUI.Instance.SendLogInformation("PLAYER UPDATE ERROR", LogUI.MessageType.ERROR);
-            _busy = false;
+            _asyncCaller.Release();
             return;
         }
 
@@ -391,23 +420,27 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
         {
             return;
         }
-        while (_busy)
+        while (_asyncCaller.Busy)
         {
+            if (_asyncCaller.TakenBy == "SendHeartbeatPingAsync")
+            {
+                return;
+            }
             Debug.Log("SendHeartbeatPingAsync stucked");
             await Task.Delay(RATE_LIMIT);
             Debug.Log("SendHeartbeatPingAsync released");
         }
-        _busy = true;
+        _asyncCaller.Book("SendHeartbeatPingAsync");
         Debug.Log("TAKEN BY SendHeartbeatPingAsync");
         if (_heartBeatCooldown.IsCoolingDown)
         {
             Debug.Log("RELEASED BY SendHeartbeatPingAsync T");
-            _busy = false;
+            _asyncCaller.Release();
             return;
         }
         await _heartBeatCooldown.QueueUntilCooldown();
         await LobbyService.Instance.SendHeartbeatPingAsync(_joinedLobby.Id);
-        _busy = false;
+        _asyncCaller.Release();
         Debug.Log("RELEASED BY SendHeartbeatPingAsync T");
     }
 
@@ -422,8 +455,24 @@ public class LobbyManager : Singleton<LobbyManager>, IDisposable
 
     public async void Dispose()
     {
-        _busy = false;
+        _asyncCaller.Release();
         _joinedLobby = null;
         await LeaveLobby();
+    }
+
+    private class AsyncCaller
+    {
+        public bool Busy = false;
+        public string TakenBy = "";
+        public void Release()
+        {
+            Busy = false;
+            TakenBy = "NONE";
+        }
+        public void Book(string takenBy)
+        {
+            Busy = true;
+            TakenBy = takenBy;
+        }
     }
 }
