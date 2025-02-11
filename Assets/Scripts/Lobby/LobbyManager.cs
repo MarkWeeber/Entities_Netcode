@@ -11,13 +11,12 @@ using ComposableAsync;
 
 public class LobbyManager : SingletonInitializer<LobbyManager>, IDisposable, IInitializer
 {
-    public const int RATE_LIMIT = 750;
+    public const int RATE_LIMIT = 1100;
     public const int HEARTBEAT_RATE_LIMIT = 8000;
     public const string LOBBY_NAME_KEY = "LobyName";
     public const string READY_STATE_KEY = "ReadyState";
     public const string READY_STATE_POSITIVE = "READY";
     public const string READY_STATE_NEGATIVE = "NOT READY";
-    private bool _heartBeating;
     //private bool _creatingLobby, _gettingLobbies, _joiningLobby, _leavingLobby,
     //    _refreshingJoinedLobby, _updatingPlayerData, _subscribingToLobbyChangedEvent;
     private ServiceRateLimiter _heartBeatCooldown;
@@ -381,19 +380,13 @@ public class LobbyManager : SingletonInitializer<LobbyManager>, IDisposable, IIn
         {
             return;
         }
-        while (_heartBeating)
-        {
-            await Task.Delay(RATE_LIMIT);
-        }
-        _heartBeating = true;
+        await _timeLimiter;
         if (_heartBeatCooldown.IsCoolingDown)
         {
-            _heartBeating = false;
             return;
         }
         await _heartBeatCooldown.QueueUntilCooldown();
         await LobbyService.Instance.SendHeartbeatPingAsync(_joinedLobby.Id);
-        _heartBeating = false;
     }
 
     private void SendRateLimitExceedMessage(LobbyServiceException e)
@@ -408,7 +401,6 @@ public class LobbyManager : SingletonInitializer<LobbyManager>, IDisposable, IIn
     public async void Dispose()
     {
         _busyBy = "";
-        _heartBeating = false;
         _joinedLobby = null;
         await LeaveLobby();
     }

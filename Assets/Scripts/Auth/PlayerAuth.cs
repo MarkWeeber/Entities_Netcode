@@ -35,6 +35,8 @@ public class PlayerAuth : Singleton<PlayerAuth>, IDisposable
     {
         CheckDataInitialized();
         _player.Data.AddOrUpdate(PLAYER_NAME_KEY, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, playerName));
+        _player.Data.AddOrUpdate(
+            LobbyManager.READY_STATE_KEY, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, LobbyManager.READY_STATE_NEGATIVE));
     }
 
     public async Task<bool> Authenticate()

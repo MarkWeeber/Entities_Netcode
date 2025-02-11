@@ -28,14 +28,15 @@ public class InLobbyUI : MonoBehaviour
     private PlayerAuth _playerAuth;
     private bool _polling;
     private float _pollTimer;
-    private Task _rateLimit = Task.Delay(TimeSpan.FromSeconds(1f));
     private LobbyEventCallbacks _callbacks;
-
+    private List<IndexedPlayerData> _indexedPlayers;
     private void OnEnable()
     {
         _lobbyManager = LobbyManager.Instance;
         _playerAuth = PlayerAuth.Instance;
         _callbacks = new LobbyEventCallbacks();
+        _indexedPlayers = new List<IndexedPlayerData>();
+        ClearPlayerListContainer();
         Initialize();
     }
 
@@ -47,21 +48,21 @@ public class InLobbyUI : MonoBehaviour
         frontCover.gameObject.SetActive(true);
     }
 
-    private async void Update()
+    private void Update()
     {
-        if (_polling)
-        {
-            if (_pollTimer > 0f)
-            {
-                _pollTimer -= Time.deltaTime;
-            }
-            else
-            {
-                _pollTimer = pollingTime;
-                await _lobbyManager.RefreshJoinedLobby();
-                FillPlayersList();
-            }
-        }
+        // if (_polling)
+        // {
+        //     if (_pollTimer > 0f)
+        //     {
+        //         _pollTimer -= Time.deltaTime;
+        //     }
+        //     else
+        //     {
+        //         _pollTimer = pollingTime;
+        //         await _lobbyManager.RefreshJoinedLobby();
+        //         FillPlayersList();
+        //     }
+        // }
     }
 
     public async void LeaveLobbyButton()
@@ -96,13 +97,9 @@ public class InLobbyUI : MonoBehaviour
             lobbyNameUIText.text = lobbyName;
             if (await _lobbyManager.RefreshJoinedLobby())
             {
-                ClearPlayerListContainer();
-                foreach (var player in _lobbyManager.JoinedLobby.Players)
-                {
-                    AddNewPlayer(player);
-                }
+                FillPlayersList();
                 //_polling = true;
-                _pollTimer = pollingTime;
+                //_pollTimer = pollingTime;
                 if (await _lobbyManager.SubscribeToLobbyChangedEvent(_callbacks))
                 {
                     Debug.Log("Assigning callbacks");
@@ -110,6 +107,7 @@ public class InLobbyUI : MonoBehaviour
                     _callbacks.LobbyDeleted += OnLobbyDeleted;
                     _callbacks.PlayerJoined += OnPlayerJoined;
                     _callbacks.PlayerLeft += OnPlayerLeft;
+                    _callbacks.PlayerDataChanged += OnPlayerDataChanged;
                 }
             }
         }
@@ -124,9 +122,11 @@ public class InLobbyUI : MonoBehaviour
     private void FillPlayersList()
     {
         ClearPlayerListContainer();
-        foreach (var player in _lobbyManager.JoinedLobby.Players)
+        var players = _lobbyManager.JoinedLobby.Players;
+        for (int i = 0; i < players.Count; i++)
         {
-            AddNewPlayer(player);
+            var player = players[i];
+            AddNewPlayer(i, player);
         }
     }
 
@@ -134,6 +134,13 @@ public class InLobbyUI : MonoBehaviour
     {
         if (playersListContainer != null)
         {
+            foreach (var indexedPlayer in _indexedPlayers)
+            {
+                if (indexedPlayer.PlayerItemUI != null)
+                {
+                    Destroy(indexedPlayer.PlayerItemUI.gameObject);
+                }
+            }
             var childrenTransform =
                 playersListContainer.GetComponentsInChildren<Transform>(includeInactive: true)
                 .Where(t => t != playersListContainer);
@@ -150,36 +157,116 @@ public class InLobbyUI : MonoBehaviour
         await _lobbyManager.LeaveLobby();
     }
 
-    private void OnPlayerJoined(List<LobbyPlayerJoined> joinedPlayers)
+    private async void OnPlayerJoined(List<LobbyPlayerJoined> joinedPlayers)
     {
-        foreach (var joinedPlayer in joinedPlayers)
+        if (await _lobbyManager.RefreshJoinedLobby())
         {
-            AddNewPlayer(joinedPlayer.Player);
+            if (joinedPlayers.Count == 0)
+            {
+                Debug.Log("Empty list");
+            }
+            foreach (var joinedPlayer in joinedPlayers)
+            {
+                if (joinedPlayer.Player == null)
+                {
+                    Debug.Log("Player is Null at " + joinedPlayer.PlayerIndex);
+                }
+                AddNewPlayer(joinedPlayer.PlayerIndex, joinedPlayer.Player);
+            }
         }
     }
 
-    private void OnPlayerLeft(List<int> list)
+    private void OnPlayerLeft(List<int> playersLeftIndices)
     {
-        
+        foreach (var playerLeftIndex in playersLeftIndices)
+        {
+            var indexedPlayer = _indexedPlayers.Where(i => i.Index == playerLeftIndex).FirstOrDefault();
+            if (indexedPlayer != null)
+            {
+                Destroy(indexedPlayer.PlayerItemUI.gameObject);
+                _indexedPlayers.Remove(indexedPlayer);
+            }
+        }
     }
 
-    private void AddNewPlayer(Player joinedPlayer)
+    private void AddNewPlayer(int index, Player joinedPlayer)
     {
-        var playerId = joinedPlayer.Id;
-        var playerData = joinedPlayer.Data;
-        if (playerData == null)
+        var readyState = "";
+        var name = "";
+        if (joinedPlayer.Data == null)
         {
-            Debug.LogWarning("Player data is null");
+            Debug.Log("NO DATA FOUND");
             return;
         }
-        var playerName = joinedPlayer.Data[PlayerAuth.PLAYER_NAME_KEY].Value;
-        var readyState = joinedPlayer.Data[LobbyManager.READY_STATE_KEY].Value;
-        var playerIsReady = (readyState == LobbyManager.READY_STATE_POSITIVE) ? true : false;
+        if (joinedPlayer.Data.TryGetValue(LobbyManager.READY_STATE_KEY, out PlayerDataObject readyDataObject))
+        {
+            readyState = readyDataObject.Value;
+        }
+        if (joinedPlayer.Data.TryGetValue(LobbyManager.READY_STATE_KEY, out PlayerDataObject nameDataObject))
+        {
+            name = nameDataObject.Value;
+        }
+        var indexedPlayer = new IndexedPlayerData
+        {
+            Index = index,
+            Id = joinedPlayer.Id,
+            Name = name,
+            ReadyState = (readyState == LobbyManager.READY_STATE_POSITIVE) ? true : false,
+        };
         if (playersListContainer != null)
         {
             var instantiatedItem = Instantiate(playerLobbyItemPrefab, playersListContainer);
             var playerListItem = instantiatedItem.GetComponent<PlayerLobbyItemUI>();
-            playerListItem.SetPlayerLobbyItemDetails(playerId, playerName, playerIsReady);
+            playerListItem.SetPlayerLobbyItemDetails(indexedPlayer.Id, indexedPlayer.Name, indexedPlayer.ReadyState);
+            indexedPlayer.PlayerItemUI = playerListItem;
         }
+        _indexedPlayers.Add(indexedPlayer);
+    }
+
+    private void OnPlayerDataChanged(Dictionary<int, Dictionary<string, ChangedOrRemovedLobbyValue<PlayerDataObject>>> playersDataChangedDictionary)
+    {
+        foreach (var item in playersDataChangedDictionary)
+        {
+            var playerIndex = item.Key;
+            var indexedPlayerToBeChanged = _indexedPlayers.Where(i => i.Index == playerIndex).FirstOrDefault();
+            if (indexedPlayerToBeChanged != null)
+            {
+                foreach (var changedData in item.Value)
+                {
+                    if (changedData.Value.Changed)
+                    {
+                        var changedKey = changedData.Key;
+                        var playerDataObject = changedData.Value.Value;
+                        var newValue = playerDataObject.Value;
+                        switch (changedKey)
+                        {
+                            case PlayerAuth.PLAYER_NAME_KEY:
+                                indexedPlayerToBeChanged.Name = newValue;
+                                break;
+                            case LobbyManager.READY_STATE_KEY:
+                                indexedPlayerToBeChanged.ReadyState = (newValue == LobbyManager.READY_STATE_POSITIVE) ? true : false;
+                                break;
+                            default: break;
+                        }
+                        var indexedPlayerUIItem = indexedPlayerToBeChanged.PlayerItemUI;
+                        if (indexedPlayerUIItem != null)
+                        {
+                            indexedPlayerUIItem.SetPlayerLobbyItemDetails(
+                                indexedPlayerToBeChanged.Id, indexedPlayerToBeChanged.Name, indexedPlayerToBeChanged.ReadyState);
+                        }
+                    }
+                }
+            }
+
+        }
+    }
+
+    private class IndexedPlayerData
+    {
+        public int Index;
+        public string Id;
+        public string Name;
+        public bool ReadyState;
+        public PlayerLobbyItemUI PlayerItemUI;
     }
 }
