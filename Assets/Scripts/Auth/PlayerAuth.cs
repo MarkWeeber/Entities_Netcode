@@ -9,34 +9,16 @@ using UnityEngine;
 
 public class PlayerAuth : Singleton<PlayerAuth>, IDisposable
 {
-    public const string PLAYER_NAME_KEY = "PlayerName";    
+    public const string PLAYER_NAME_KEY = "PlayerName";
     private bool authenticating;
-    private Player _player;
-    public Player Player
-    {
-        get
-        {
-            if (_player == null)
-            {
-                _player = new Player();
-                _player.Data = new Dictionary<string, PlayerDataObject>();
-                return _player;
-            }
-            else
-            {
-                return _player;
-            }
-        }
-        private set => _player = value;
-    }
+    private string _playerName;
+    public string PlayerName { get => _playerName; }
+
     public string PlayerId { get => AuthenticationService.Instance.PlayerId; }
 
-    public void UpdatePlayerNameData(string playerName)
+    public void UpdatePlayerName(string playerName)
     {
-        CheckDataInitialized();
-        _player.Data.AddOrUpdate(PLAYER_NAME_KEY, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, playerName));
-        _player.Data.AddOrUpdate(
-            LobbyManager.READY_STATE_KEY, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, LobbyManager.READY_STATE_NEGATIVE));
+        _playerName = playerName;
     }
 
     public async Task<bool> Authenticate()
@@ -50,15 +32,6 @@ public class PlayerAuth : Singleton<PlayerAuth>, IDisposable
         bool signInResult = await SignInAnonymously();
         authenticating = false;
         return initResult && signInResult;
-    }
-
-    private void CheckDataInitialized()
-    {
-        if (_player == null)
-        {
-            _player = new Player();
-            _player.Data = new Dictionary<string, PlayerDataObject>();
-        }
     }
 
     private async Task<bool> Initialize()
@@ -105,6 +78,6 @@ public class PlayerAuth : Singleton<PlayerAuth>, IDisposable
 
     public void Dispose()
     {
-        
+
     }
 }

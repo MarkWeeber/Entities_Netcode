@@ -6,19 +6,21 @@ public class LobbyListUI : MonoBehaviour
     [SerializeField] private TMP_InputField lobbyNameInputText;
     [SerializeField] private GameObject lobbyItemUIPrefab;
     [SerializeField] private Transform lobbyListContentContainer;
-    private LobbyManager lobbyManager;
+    private LobbyManager _lobbyManager;
+    private LobbyDataProvider _lobbyDataProvider;
     private string selectedLobbyId;
     public LobbyItemUISelectDelegate OnLobbyItemSelected;
 
     private void Start()
     {
-        lobbyManager = LobbyManager.Instance;
+        _lobbyManager = LobbyManager.Instance;
+        _lobbyDataProvider = LobbyDataProvider.Instance;
         RetreivePrefsOnLobbyName();
     }
 
     public async void RetreiveLobbyList()
     {
-        if (await lobbyManager.GetLobbiesList())
+        if (await _lobbyDataProvider.GetLobbiesList())
         {
             UpdateLobbiesList();
         }
@@ -34,7 +36,7 @@ public class LobbyListUI : MonoBehaviour
         else
         {
             SaveLobbyNamePrefs(lobbyName);
-            if (await lobbyManager.CreateLobby(lobbyName))
+            if (await _lobbyManager.CreateLobby(lobbyName))
             {
                 button?.ApproveAction();
             }
@@ -49,7 +51,7 @@ public class LobbyListUI : MonoBehaviour
         }
         else
         {
-            if (await lobbyManager.JoinLobbyByID(selectedLobbyId))
+            if (await _lobbyManager.JoinLobbyByID(selectedLobbyId))
             {
                 button?.ApproveAction();
             }
@@ -74,10 +76,9 @@ public class LobbyListUI : MonoBehaviour
     private void UpdateLobbiesList()
     {
         ClearLobbyListContainer();
-        // if any lobby exists then fill in the container
-        if (lobbyManager.ListedLobbies.Count > 0 && lobbyItemUIPrefab != null && lobbyListContentContainer != null)
+        if (_lobbyDataProvider.ListedLobbies.Count > 0 && lobbyItemUIPrefab != null && lobbyListContentContainer != null)
         {
-            foreach (var lobby in lobbyManager.ListedLobbies)
+            foreach (var lobby in _lobbyDataProvider.ListedLobbies)
             {
                 var playerCount = lobby.Players.Count;
                 var maxPlayerCount = lobby.MaxPlayers;

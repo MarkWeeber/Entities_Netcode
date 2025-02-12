@@ -21,7 +21,7 @@ public class PlayerAuthUI : MonoBehaviour
         }
         else
         {
-            playerAuth.UpdatePlayerNameData(text);
+            playerAuth.UpdatePlayerName(text);
             SavePlayerNamePrefs(text);
             if (await playerAuth.Authenticate())
             {
@@ -35,7 +35,7 @@ public class PlayerAuthUI : MonoBehaviour
         if (PlayerPrefs.HasKey(PlayerAuth.PLAYER_NAME_KEY))
         {
             var playerName = PlayerPrefs.GetString(PlayerAuth.PLAYER_NAME_KEY);
-            playerAuth.UpdatePlayerNameData(playerName);
+            playerAuth.UpdatePlayerName(playerName);
             if (playerInputText != null)
             {
                 playerInputText.text = playerName;
