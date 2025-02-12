@@ -3,12 +3,12 @@ using TMPro;
 using UnityEngine;
 public class LobbyListUI : MonoBehaviour
 {
-    [SerializeField] private TMP_InputField lobbyNameInputText;
-    [SerializeField] private GameObject lobbyItemUIPrefab;
-    [SerializeField] private Transform lobbyListContentContainer;
+    [SerializeField] private TMP_InputField _lobbyNameInputText;
+    [SerializeField] private GameObject _lobbyItemUIPrefab;
+    [SerializeField] private Transform _lobbyListContentContainer;
     private LobbyManager _lobbyManager;
     private LobbyDataProvider _lobbyDataProvider;
-    private string selectedLobbyId;
+    private string _selectedLobbyId;
     public LobbyItemUISelectDelegate OnLobbyItemSelected;
 
     private void Start()
@@ -16,6 +16,18 @@ public class LobbyListUI : MonoBehaviour
         _lobbyManager = LobbyManager.Instance;
         _lobbyDataProvider = LobbyDataProvider.Instance;
         RetreivePrefsOnLobbyName();
+    }
+
+    private void OnEnable()
+    {
+        _selectedLobbyId = "";
+        ClearLobbyListContainer();
+    }
+
+    private void OnDisable()
+    {
+        _selectedLobbyId = "";
+        ClearLobbyListContainer();
     }
 
     public async void RetreiveLobbyList()
@@ -28,7 +40,7 @@ public class LobbyListUI : MonoBehaviour
 
     public async void CreateLobbyButton(ButtonOnclickUI button = null)
     {
-        var lobbyName = lobbyNameInputText.text;
+        var lobbyName = _lobbyNameInputText.text;
         if (string.IsNullOrEmpty(lobbyName) || lobbyName.Length < 1)
         {
             LogUI.Instance.SendLogInformation("PLEASE GIVE LOBBY NAME", LogUI.MessageType.NOTE);
@@ -45,13 +57,13 @@ public class LobbyListUI : MonoBehaviour
 
     public async void JoinSelectedLobby(ButtonOnclickUI button = null)
     {
-        if (selectedLobbyId == string.Empty)
+        if (_selectedLobbyId == string.Empty)
         {
             LogUI.Instance.SendLogInformation("PLEASE SELECT LOBBY", LogUI.MessageType.NOTE);
         }
         else
         {
-            if (await _lobbyManager.JoinLobbyByID(selectedLobbyId))
+            if (await _lobbyManager.JoinLobbyByID(_selectedLobbyId))
             {
                 button?.ApproveAction();
             }
@@ -60,12 +72,12 @@ public class LobbyListUI : MonoBehaviour
 
     private void ClearLobbyListContainer()
     {
-        selectedLobbyId = string.Empty;
-        if (lobbyListContentContainer != null)
+        _selectedLobbyId = string.Empty;
+        if (_lobbyListContentContainer != null)
         {
             var childrenTransform =
-                lobbyListContentContainer.GetComponentsInChildren<Transform>(includeInactive: true)
-                .Where(t => t != lobbyListContentContainer);
+                _lobbyListContentContainer.GetComponentsInChildren<Transform>(includeInactive: true)
+                .Where(t => t != _lobbyListContentContainer);
             foreach (var childTransform in childrenTransform)
             {
                 Destroy(childTransform.gameObject);
@@ -76,13 +88,13 @@ public class LobbyListUI : MonoBehaviour
     private void UpdateLobbiesList()
     {
         ClearLobbyListContainer();
-        if (_lobbyDataProvider.ListedLobbies.Count > 0 && lobbyItemUIPrefab != null && lobbyListContentContainer != null)
+        if (_lobbyDataProvider.ListedLobbies.Count > 0 && _lobbyItemUIPrefab != null && _lobbyListContentContainer != null)
         {
             foreach (var lobby in _lobbyDataProvider.ListedLobbies)
             {
                 var playerCount = lobby.Players.Count;
                 var maxPlayerCount = lobby.MaxPlayers;
-                var instantiatedItem = GameObject.Instantiate(lobbyItemUIPrefab, lobbyListContentContainer);
+                var instantiatedItem = GameObject.Instantiate(_lobbyItemUIPrefab, _lobbyListContentContainer);
                 var lobbyItemUI = instantiatedItem.GetComponent<LobbyItemUI>();
                 lobbyItemUI.SetLobbyItemDetails(lobby.Id, lobby.Name, playerCount.ToString() + " / " + maxPlayerCount.ToString());
                 lobbyItemUI.OnPointerClickedEvent += LobbyItemSelected;
@@ -93,7 +105,7 @@ public class LobbyListUI : MonoBehaviour
 
     private void LobbyItemSelected(LobbyItemUI lobbyItemUI)
     {
-        selectedLobbyId = lobbyItemUI.LobbyId;
+        _selectedLobbyId = lobbyItemUI.LobbyId;
         OnLobbyItemSelected?.Invoke(lobbyItemUI);
     }
 
@@ -108,9 +120,9 @@ public class LobbyListUI : MonoBehaviour
         if (PlayerPrefs.HasKey(LobbyManager.LOBBY_NAME_KEY))
         {
             var lobbyName = PlayerPrefs.GetString(LobbyManager.LOBBY_NAME_KEY);
-            if (lobbyNameInputText != null)
+            if (_lobbyNameInputText != null)
             {
-                lobbyNameInputText.text = lobbyName;
+                _lobbyNameInputText.text = lobbyName;
             }
         }
     }

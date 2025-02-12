@@ -48,7 +48,14 @@ public class InLobbyUI : MonoBehaviour
 
     public async void ToggleReadyState()
     {
-        await _lobbyDataProvider.ToggleReadyState();
+        var currentPlayerId = _playerAuth.PlayerId;
+        var currentIndexedPlayerItem = _indexedPlayers.Where(i => i.Id == currentPlayerId).FirstOrDefault();
+        if (currentIndexedPlayerItem != null)
+        {
+            currentIndexedPlayerItem.ReadyState = !currentIndexedPlayerItem.ReadyState;
+            currentIndexedPlayerItem.SetPlayerItemWithCurrentData();
+            await _lobbyDataProvider.ToggleReadyState();
+        }
     }
 
     private async void Initialize()
@@ -110,10 +117,9 @@ public class InLobbyUI : MonoBehaviour
         }
     }
 
-    private async void OnLobbyDeleted()
+    private void OnLobbyDeleted()
     {
         OnLobbyExit?.Invoke();
-        await _lobbyManager.LeaveLobby();
     }
 
     private void OnPlayerJoined(List<LobbyPlayerJoined> joinedPlayers)
@@ -173,8 +179,8 @@ public class InLobbyUI : MonoBehaviour
         {
             var instantiatedItem = Instantiate(playerLobbyItemPrefab, playersListContainer);
             var playerListItem = instantiatedItem.GetComponent<PlayerLobbyItemUI>();
-            playerListItem.SetPlayerLobbyItemDetails(indexedPlayer.Id, indexedPlayer.Name, indexedPlayer.ReadyState);
             indexedPlayer.PlayerItemUI = playerListItem;
+            indexedPlayer.SetPlayerItemWithCurrentData();
         }
         _indexedPlayers.Add(indexedPlayer);
     }
@@ -208,12 +214,7 @@ public class InLobbyUI : MonoBehaviour
                             break;
                         default: break;
                     }
-                    var indexedPlayerUIItem = indexedPlayerToBeChanged.PlayerItemUI;
-                    if (indexedPlayerUIItem != null)
-                    {
-                        indexedPlayerUIItem.SetPlayerLobbyItemDetails(
-                            indexedPlayerToBeChanged.Id, indexedPlayerToBeChanged.Name, indexedPlayerToBeChanged.ReadyState);
-                    }
+                    indexedPlayerToBeChanged.SetPlayerItemWithCurrentData();
                 }
             }
             else
@@ -232,5 +233,12 @@ public class InLobbyUI : MonoBehaviour
         public string Name;
         public bool ReadyState;
         public PlayerLobbyItemUI PlayerItemUI;
+        public void SetPlayerItemWithCurrentData()
+        {
+            if (PlayerItemUI != null)
+            {
+                PlayerItemUI.SetPlayerLobbyItemDetails(Id, Name, ReadyState);
+            }
+        }
     }
 }

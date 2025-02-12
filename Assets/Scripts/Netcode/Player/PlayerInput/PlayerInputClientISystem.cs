@@ -40,7 +40,6 @@ partial struct PlayerInputClientISystem : ISystem
         }
     }
 
-    [BurstCompile]
     public void OnDestroy(ref SystemState state)
     {
         var InputSystemReferenceComponent = state.EntityManager.GetComponentObject<InputSystemReferenceComponent>(state.SystemHandle);

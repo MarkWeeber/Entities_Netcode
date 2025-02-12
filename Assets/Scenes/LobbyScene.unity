@@ -1745,9 +1745,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 07376bf18a34ec447a333c6f9a645b4b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  lobbyNameInputText: {fileID: 1587407977}
-  lobbyItemUIPrefab: {fileID: 5898085995843765616, guid: d2f93076d8099d74d962e7c01c822a9b, type: 3}
-  lobbyListContentContainer: {fileID: 649521019}
+  _lobbyNameInputText: {fileID: 1587407977}
+  _lobbyItemUIPrefab: {fileID: 5898085995843765616, guid: d2f93076d8099d74d962e7c01c822a9b, type: 3}
+  _lobbyListContentContainer: {fileID: 649521019}
 --- !u!1 &649521017
 GameObject:
   m_ObjectHideFlags: 0
@@ -6089,7 +6089,6 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 1
         m_CallState: 2
-  pollingTime: 15
 --- !u!1 &1902244809
 GameObject:
   m_ObjectHideFlags: 0

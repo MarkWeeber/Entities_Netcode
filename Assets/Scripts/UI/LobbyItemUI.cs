@@ -12,13 +12,13 @@ public class LobbyItemUI : MonoBehaviour, IPointerClickHandler
     [SerializeField] private TMP_Text lobbyIdText;
     [SerializeField] private TMP_Text lobbyName;
     [SerializeField] private TMP_Text lobbyPlayerNumber;
-    private string lobbyId;
+    private string _lobbyId;
     public LobbyItemUISelectDelegate OnPointerClickedEvent;
-    public string LobbyId { get => lobbyId; }
+    public string LobbyId { get => _lobbyId; }
 
     public void SetLobbyItemDetails(string lobbyId, string name, string playerNumber)
     {
-        this.lobbyId = lobbyId;
+        this._lobbyId = lobbyId;
         lobbyIdText.text = lobbyId;
         lobbyName.text = name;
         lobbyPlayerNumber.text = playerNumber;
