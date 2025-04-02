@@ -7,14 +7,12 @@ public class LobbyListUI : MonoBehaviour
     [SerializeField] private GameObject _lobbyItemUIPrefab;
     [SerializeField] private Transform _lobbyListContentContainer;
     private LobbyManager _lobbyManager;
-    private LobbyDataProvider _lobbyDataProvider;
     private string _selectedLobbyId;
     public LobbyItemUISelectDelegate OnLobbyItemSelected;
 
     private void Start()
     {
         _lobbyManager = LobbyManager.Instance;
-        _lobbyDataProvider = LobbyDataProvider.Instance;
         RetreivePrefsOnLobbyName();
     }
 
@@ -32,7 +30,7 @@ public class LobbyListUI : MonoBehaviour
 
     public async void RetreiveLobbyList()
     {
-        if (await _lobbyDataProvider.GetLobbiesList())
+        if (await _lobbyManager.GetLobbiesList())
         {
             UpdateLobbiesList();
         }
@@ -88,9 +86,9 @@ public class LobbyListUI : MonoBehaviour
     private void UpdateLobbiesList()
     {
         ClearLobbyListContainer();
-        if (_lobbyDataProvider.ListedLobbies.Count > 0 && _lobbyItemUIPrefab != null && _lobbyListContentContainer != null)
+        if (_lobbyManager.ListedLobbies.Count > 0 && _lobbyItemUIPrefab != null && _lobbyListContentContainer != null)
         {
-            foreach (var lobby in _lobbyDataProvider.ListedLobbies)
+            foreach (var lobby in _lobbyManager.ListedLobbies)
             {
                 var playerCount = lobby.Players.Count;
                 var maxPlayerCount = lobby.MaxPlayers;

@@ -16,7 +16,7 @@ public class InLobbyUI : MonoBehaviour
     [SerializeField] private Transform frontCover;
     [SerializeField] private UnityEvent OnLobbyExit;
     private LobbyManager _lobbyManager;
-    private LobbyDataProvider _lobbyDataProvider;
+    //private LobbyDataProvider _lobbyDataProvider;
     private PlayerAuth _playerAuth;
     private LobbyEventCallbacks _callbacks;
     private List<IndexedPlayerData> _indexedPlayers;
@@ -26,7 +26,7 @@ public class InLobbyUI : MonoBehaviour
         _playerAuth = PlayerAuth.Instance;
         _callbacks = new LobbyEventCallbacks();
         _indexedPlayers = new List<IndexedPlayerData>();
-        _lobbyDataProvider = LobbyDataProvider.Instance;
+        //_lobbyDataProvider = LobbyDataProvider.Instance;
         ClearPlayerListContainer();
         Initialize();
     }
@@ -54,7 +54,7 @@ public class InLobbyUI : MonoBehaviour
         {
             currentIndexedPlayerItem.ReadyState = !currentIndexedPlayerItem.ReadyState;
             currentIndexedPlayerItem.SetPlayerItemWithCurrentData();
-            await _lobbyDataProvider.ToggleReadyState();
+            await _lobbyManager.ToggleReadyState();
         }
     }
 
