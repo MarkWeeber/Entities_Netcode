@@ -16,7 +16,6 @@ public class InLobbyUI : MonoBehaviour
     [SerializeField] private Transform frontCover;
     [SerializeField] private UnityEvent OnLobbyExit;
     private LobbyManager _lobbyManager;
-    //private LobbyDataProvider _lobbyDataProvider;
     private PlayerAuth _playerAuth;
     private LobbyEventCallbacks _callbacks;
     private List<IndexedPlayerData> _indexedPlayers;
@@ -26,7 +25,6 @@ public class InLobbyUI : MonoBehaviour
         _playerAuth = PlayerAuth.Instance;
         _callbacks = new LobbyEventCallbacks();
         _indexedPlayers = new List<IndexedPlayerData>();
-        //_lobbyDataProvider = LobbyDataProvider.Instance;
         ClearPlayerListContainer();
         Initialize();
     }
@@ -71,6 +69,8 @@ public class InLobbyUI : MonoBehaviour
             if (await _lobbyManager.SubscribeToLobbyChangedEvent(_callbacks))
             {
                 Debug.Log("Assigning callbacks");
+                _callbacks.LobbyChanged += OnLobbyChanged;
+                _callbacks.KickedFromLobby += OnKickedFromLobby;
                 _callbacks.LobbyDeleted += OnLobbyDeleted;
                 _callbacks.PlayerJoined += OnPlayerJoined;
                 _callbacks.PlayerLeft += OnPlayerLeft;
@@ -115,6 +115,34 @@ public class InLobbyUI : MonoBehaviour
                 Destroy(childTransform.gameObject);
             }
         }
+    }
+
+    private void OnLobbyChanged(ILobbyChanges changes)
+    {
+        try
+        {
+            changes.ApplyToLobby(_lobbyManager.JoinedLobby);
+
+            // Handle player leaves (including crashes)
+            if (changes.PlayerLeft.Value != null && changes.PlayerLeft.Value.Count > 0)
+            {
+                Debug.Log("Some players left during lobby change, their count is: " + changes.PlayerLeft.Value.Count);
+                foreach (var left in changes.PlayerLeft.Value)
+                {
+                    Debug.Log("Left Values: " + left);
+                    // Update your UI here
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Error processing lobby changes: {e.Message}");
+        }
+    }
+
+    private void OnKickedFromLobby()
+    {
+        OnLobbyExit?.Invoke();
     }
 
     private void OnLobbyDeleted()

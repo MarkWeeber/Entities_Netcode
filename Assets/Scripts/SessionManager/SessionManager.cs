@@ -38,7 +38,7 @@ public class SessionManager : SingletonBehaviour<SessionManager>
 
     private async void Start()
     {
-        await InitializeServices();
+        //await InitializeServices();
     }
 
     private async Task InitializeServices()

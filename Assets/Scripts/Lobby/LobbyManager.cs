@@ -1,17 +1,15 @@
-using UnityEngine;
+using ComposableAsync;
+using RateLimiter;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Unity.Services.Authentication;
 using Unity.Services.Lobbies;
 using Unity.Services.Lobbies.Models;
-using Unity.Services.Authentication;
-using System.Threading.Tasks;
-using System.Collections.Generic;
-using System;
-using System.Linq;
-using RateLimiter;
-using ComposableAsync;
+using UnityEngine;
 
-
-
-public class LobbyManager : SingletonInitializer<LobbyManager>, IDisposable, IInitializer
+public class LobbyManager : SingletonBehaviour<LobbyManager>, IDisposable
 {
     public const int MAX_PLAYERS = 4;
     public const int RATE_LIMIT = 1100;
@@ -32,7 +30,7 @@ public class LobbyManager : SingletonInitializer<LobbyManager>, IDisposable, IIn
     public TimeLimiter TimeLimiter { get => _timeLimiter; }
     private PlayerAuth _playerAuth;
 
-    public void Initialize()
+    protected override void Initialize()
     {
         _playerAuth = PlayerAuth.Instance;
         _heartBeatCooldown = new ServiceRateLimiter(5, 30);
@@ -342,6 +340,7 @@ public class LobbyManager : SingletonInitializer<LobbyManager>, IDisposable, IIn
     public async Task<bool> ToggleReadyState()
     {
         var playerId = PlayerAuth.Instance.PlayerId;
+        await RefreshJoinedLobby();
         var player = _joinedLobby.Players.Where(i => i.Id == playerId).FirstOrDefault();
         var playerData = player.Data;
         if (playerData != null)
